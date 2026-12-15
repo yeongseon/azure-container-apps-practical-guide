@@ -18,7 +18,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: Succeeded every minute; cron 0 0 31 2 * stops executions; restored * * * * * resumes Succeeded
+    notes: Two failed executions were retained one minute apart; no new execution appeared during the three-minute impossible-date window, and one new execution appeared within 75 seconds after restoration; execution success was not demonstrated
   core_claims:
     - claim: Scheduled Container Apps jobs evaluate cron schedules in UTC.
       source: https://learn.microsoft.com/en-us/azure/container-apps/jobs
@@ -75,7 +75,7 @@ flowchart TD
 *Figure: A missing execution points to schedule or trigger configuration; an execution that exists but fails belongs on the execution-diagnostics path.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/scheduled-job-missed/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/scheduled-job-missed/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the scheduled-trigger timing evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -144,7 +144,7 @@ A discriminating control would run an otherwise identical job on `* * * * *` bes
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
 ```text
-# Baseline: * * * * * — executions run every minute
+# Baseline: * * * * * — two retained executions one minute apart
 az containerapp job execution list --name job-cron-lab5 --resource-group rg-aca-lab-test5 \
   --query "[].{status:properties.status, start:properties.startTime}"
 → Status=Failed  StartTime=2026-05-01T03:50:00+00:00
@@ -172,7 +172,7 @@ Execution count: 3   ← 1 new execution
 |---|---|
 | `az containerapp job execution ...` | Creates, updates, starts, or inspects a Container Apps job. |
 
-- `[Observed]` `* * * * *`: executions fire every minute (confirmed from job execution list).
+- `[Observed]` `* * * * *`: two retained execution records are one minute apart; both have `Failed` status.
 - `[Measured]` `0 0 31 2 *` (Feb 31): **0 new executions in 3 minutes** (count: 2 → 2). No error or alert surfaced.
 - `[Observed]` After restoring `* * * * *`: new execution within 75 seconds.
 - `[Inferred]` In this three-minute window, the accepted impossible cron date was associated with no new execution. [Not Proven] A single short observation cannot establish that the schedule never fires or that no other factor suppressed a trigger.
@@ -181,7 +181,7 @@ Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Configure the intended five-field UTC cron expression, then observe whether a new execution record appears in the expected window. Diagnose that execution's status separately: this retained run observed a new record after restoration but did not demonstrate successful job completion or uniquely prove why the earlier trigger was absent.
 
 ## 14. Prevention
 

@@ -55,7 +55,7 @@ validation:
 | Category | Cost and Quota |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/subscription-quota-exceeded/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/subscription-quota-exceeded/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the environment quota inspection evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -176,11 +176,11 @@ az containerapp show \
 
 | Command/Parameter | Purpose |
 |---| --- |
-| `az containerapp show` | Reads the post-cleanup scale limits to verify the quota-pressure configuration was removed. |
-| `--name` | Inspects `"$APP_NAME"` after cleanup to confirm the quota-driving scale ceiling has been reduced. |
-| `--resource-group` | Finds the quota-test app in `"$RG"` for final scale verification. |
-| `--query` | Selects `"properties.template.scale"`, excluding unrelated app properties from the quota cleanup check. |
-| `--output` | Returns nested scale limits as `json` so the restored ceiling remains explicit. |
+| `az containerapp show` | Reads the app's scale settings after the intended replica bounds are restored. |
+| `--name` | Inspects `"$APP_NAME"` after cleanup to confirm its final scale settings. |
+| `--resource-group` | Finds the inspected app in `"$RG"` for final scale verification. |
+| `--query` | Selects `"properties.template.scale"`, excluding unrelated app properties from the scale-setting check. |
+| `--output` | Returns the nested scale settings as `json` so the inspected replica bounds remain explicit. |
 
 ## Related Playbook
 
