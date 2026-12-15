@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: mount error + Permission denied system events, fixed with correct key
+    notes: wrong key accompanied mount failure; correct key accompanied later recovery; unique causation was not proven
   core_claims:
     - claim: Azure Container Apps uses environment-level storage definitions to mount Azure Files shares into revisions.
       source: https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts-azure-files
@@ -55,11 +55,11 @@ validation:
 | Category | Storage and Volumes |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/azure-files-mount-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/azure-files-mount-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does azure files mount failure reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Did the retained run observe an Azure Files mount failure while using the wrong storage account key, and did a later revision recover after the key was corrected?
 
 ## 2. Setup
 
@@ -73,11 +73,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If the storage account key mismatch explains this run, a revision using the wrong key should fail at mount time while a later revision using the correct key should mount successfully when other relevant inputs remain unchanged.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The wrong-key revision is expected to report a mount failure, and the later correct-key revision is expected to reach a healthy state. This forward comparison alone cannot establish that the key change uniquely caused either outcome.
 
 ## 5. Experiment
 
@@ -101,29 +101,33 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 - [Observed] A failed revision appears immediately after the broken storage definition is applied.
 - [Observed] System logs contain `Error mounting volume <VOLUME_NAME>.`
-- [Correlated] The failing revision and broken environment storage definition exist at the same time.
+- [Observed] The wrong storage account key accompanied the failed revision and mount error in the retained run.
 - [Observed] After correcting the environment storage definition and redeploying, the new revision starts successfully.
-- [Inferred] The root cause is storage-definition mismatch rather than image, ingress, or probe configuration.
+- [Correlated] The correct key accompanied recovery in the later revision.
+- [Not Proven] The retained sequence does not prove that the key was the unique cause or exclude image, ingress, probe, platform-recovery, or other changed state.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] In the retained 2026-05-01 run, the revision failed with `VolumeMountFailure` and `mount error(13)` while the environment storage definition used the wrong key; a later revision reached `Succeeded` and `Running` after the key was corrected.
+
+[Inferred] This before-and-after sequence supports a storage-key mismatch as the explanation for this run. It does not isolate the key as the unique cause because the repository preserves one forward comparison, not a control or a revert-and-retry result.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Inferred] The retained evidence supports, but does not prove, that the wrong storage account key caused this run's mount failure. Recovery after correcting the key is consistent with the hypothesis; platform recovery and other changed state were not independently controlled.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] The repository does not preserve a revert-and-retry control for this run. A discriminating control would restore only the wrong key and test whether the same mount failure returns, then restore only the correct key and test whether recovery repeats. Failure to reproduce either transition would falsify the claimed key-specific causal chain.
 
 ## 12. Evidence
 
 - [Observed] A failed revision appears immediately after the broken storage definition is applied.
 - [Observed] System logs contain `Error mounting volume <VOLUME_NAME>.`
-- [Correlated] The failing revision and broken environment storage definition exist at the same time.
+- [Observed] The wrong storage account key accompanied the failed revision and mount error in the retained run.
 - [Observed] After correcting the environment storage definition and redeploying, the new revision starts successfully.
-- [Inferred] The root cause is storage-definition mismatch rather than image, ingress, or probe configuration.
+- [Correlated] The correct key accompanied recovery in the later revision.
+- [Not Proven] The retained sequence does not prove that the key was the unique cause or exclude image, ingress, probe, platform-recovery, or other changed state.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -147,9 +151,12 @@ Refer to the mount.cifs(8) manual page (e.g. man mount.cifs)
 
 Environment: `koreacentral`, Consumption plan, Standard LRS storage account (`stlabtest7`).
 
+!!! note "Editorial correction"
+    The historical observations above are preserved as recorded. `StatusCode = 32` alone does not establish authentication failure or prove that a wrong key caused the failure and the corrected key caused recovery. The retained run supports only the sequence documented in Sections 8-11; it does not preserve a single-variable control.
+
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+As a proposed operational response, verify the environment storage definition and key, redeploy, and check whether the new revision becomes healthy and the mount error disappears. This run observed recovery after a key correction, but did not execute a revert-and-retry control that would verify the remediation as uniquely causal.
 
 ## 14. Prevention
 
@@ -157,11 +164,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Azure Files Mount Failure is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+[Inferred] For this run, a wrong Azure Files storage account key accompanied the mount failure and correcting it accompanied recovery. Validate the environment storage definition early, but do not treat recovery after one change as proof of a unique or deterministic cause.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, report the observed mount error and the before-and-after storage definitions separately from the inferred cause. Collect logs from the failing revision before deletion, and state that a revert control was not preserved for this run.
 
 ## Clean Up
 
