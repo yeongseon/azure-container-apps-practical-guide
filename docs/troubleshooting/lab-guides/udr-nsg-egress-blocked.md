@@ -43,7 +43,7 @@ validation:
 ---
 # UDR and NSG Egress Blocked Lab
 
-Use a deny-heavy subnet policy to reproduce startup and outbound failures, then restore the minimum allows required for Container Apps platform and dependency traffic.
+Apply an outbound NSG deny for TCP 443, observe the application response change, and remove the rule. The retained run strongly suggests an NSG-controlled application dependency failure; it does not preserve UDR evidence or isolate individual Container Apps platform dependencies.
 
 ## Lab Metadata
 
@@ -59,7 +59,7 @@ Use a deny-heavy subnet policy to reproduce startup and outbound failures, then 
 
 ## 1. Question
 
-Does udr nsg egress blocked reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does the retained HTTP `200 → 404 → 200` sequence track the outbound NSG deny rule closely enough to support an egress-policy explanation, and what remains unproven about UDRs and platform dependencies?
 
 ## 2. Setup
 
@@ -73,18 +73,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+The outbound NSG deny on TCP 443 is expected to interrupt the test application's HTTPS dependency path, while removing that rule should restore the response without an image or revision change. This single sequence cannot by itself identify which downstream or platform dependency produced the application-level response.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+If the NSG rule controls the observed dependency path, the same request should change after the deny is applied and recover after it is removed, with the image and app configuration held constant.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Capture the same HTTP request before the rule change, while the outbound TCP 443 deny is active, and after rule removal. Preserve the NSG rule state and confirm that no image, revision, or application configuration changed during the sequence.
 
 ## 6. Execution
 
@@ -95,31 +95,31 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+The retained run records acceptance of the outbound deny rule and an HTTP `200 → 404 → 200` sequence without a container restart or revision change. It contains no UDR capture, dependency-specific trace, or repeated control run.
 
 ## 8. Measurement
 
-- [Observed] Replica state degrades only after the restrictive policy is attached.
-- [Observed] NSG rules show both the failing deny posture and the remediation allows.
-- [Inferred] Because the image and app config stay constant, the behavior change is explained by egress policy.
+- [Observed] The outbound TCP 443 deny rule was applied, the application response changed from HTTP 200 to 404, and HTTP 200 returned after rule removal without a revision change.
+- [Strongly Suggested] The timing and unchanged revision support the NSG rule as the controlling variable for this application's dependency path in this run.
+- [Not Proven] The evidence does not exercise a UDR, identify a specific blocked endpoint, or prove that image pull, identity, and other platform operations failed.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The rule state and response sequence are correlated tightly, and the absence of a revision change reduces an important confounder. However, this is a single apply/remove sequence without a repeated reintroduction control or dependency trace. It strongly suggests that the NSG deny controlled the observed application behavior, but it does not isolate UDR behavior or establish which HTTPS dependency returned or led to the 404.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+For this run, an NSG-controlled application dependency failure is **Strongly Suggested**, not proven uniquely. UDR blockage and failure of specific Container Apps platform dependencies are **Not Proven** by the retained evidence.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A stronger control would repeat the same request while alternating only the deny rule on, off, and on again, and capture the destination or application trace for each response. A 200 response while the deny applies, or a persistent 404 after removal with the same dependency healthy, would falsify the NSG rule as a sufficient explanation. A separate route-table experiment is required for any UDR conclusion; neither control is preserved here.
 
 ## 12. Evidence
 
-- [Observed] Replica state degrades only after the restrictive policy is attached.
-- [Observed] NSG rules show both the failing deny posture and the remediation allows.
-- [Inferred] Because the image and app config stay constant, the behavior change is explained by egress policy.
+- [Observed] An outbound TCP 443 deny was accepted, HTTP changed from 200 to 404 while it was active, and 200 returned after deletion without a revision change.
+- [Strongly Suggested] The NSG rule controlled the test application's HTTPS dependency path during this sequence.
+- [Not Proven] No retained artifact shows replica degradation, a UDR effect, an image-pull failure, or the identity of the blocked endpoint.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -132,9 +132,9 @@ dependency blocked) while the NSG deny rule was active, compared to HTTP 200 bef
 [Observed] Removing the deny rule (`az network nsg rule delete`) restored HTTP 200 without any
 container restart or revision change.
 
-[Inferred] The behavior confirms that outbound HTTPS (port 443) is required for Container Apps
-platform operations (image pull, dependency calls). Blocking it does not immediately kill the
-revision — the platform remains running but cannot complete external calls.
+[Inferred] The behavior is consistent with the running application losing an HTTPS dependency path
+while ingress remained reachable. It does not identify the dependency or prove an image-pull or
+other Container Apps platform-operation failure.
 
 Environment: `rg-aca-lab-test4` / `cae-lab-test4`, `koreacentral`, Consumption plan. NSG applied at subnet level with outbound Deny rule on port 443.
 
@@ -148,11 +148,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Udr Nsg Egress Blocked is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained sequence strongly suggests an outbound NSG rule can control this application's HTTPS dependency behavior. Treat UDR and platform-dependency conclusions separately until route and endpoint-specific evidence is collected.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the effective NSG rules, effective routes, destination trace, revision identity, and timestamped responses. Report an NSG inference separately from any untested UDR hypothesis.
 
 ## Clean Up
 
