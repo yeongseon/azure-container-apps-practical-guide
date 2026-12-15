@@ -142,7 +142,7 @@ A discriminating control would run the same browser sign-in with `/wrong-callbac
 - `az containerapp auth show` output that identifies the provider configuration.
 - Before-and-after redirect URI values in the Entra app registration.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 ```text
 # EasyAuth enabled — unauthenticated access returns 401

@@ -141,7 +141,7 @@ When escalating or handing off, preserve the workflow trigger context, non-secre
 
 ## Expected Evidence
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 **Environment:** `rg-aca-lab-test6`, `koreacentral`.
 **App Registration:** `aca-ghactions-lab6` (appId: `<app-id>`).
@@ -158,7 +158,7 @@ When escalating or handing off, preserve the workflow trigger context, non-secre
 
 [Documented] A GitHub federated credential must match the token's issuer, subject, and audience. `[Not Proven]` The retained evidence does not include the workflow token, exchange result, or exact rejection code, and OIDC failures are not limited to subject mismatch.
 
-**Fix:** Delete the incorrect federated credential and recreate with the exact `subject` matching the GitHub Actions workflow context.
+**Proposed remediation:** Delete the incorrect federated credential and recreate it with the exact subject matching the GitHub Actions workflow context; the retained run does not demonstrate restored sign-in.
 
 ## Clean Up
 

@@ -144,7 +144,7 @@ A discriminating control would preserve the same sidecar-health and state-operat
 - Expected evidence: app logs showing the failing and succeeding state operation.
 - Expected evidence: scope evidence showing whether the app was allowed to load the component.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 ```text
 # Bad component: state.redis with nonexistent redisHost accepted by API

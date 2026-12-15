@@ -145,7 +145,7 @@ A discriminating control would query `/dapr/subscribe` before removal, after rem
 - Expected evidence: publisher-side and subscriber-side timestamps for the test message.
 - Expected evidence: scope evidence showing that both apps were included after remediation.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 ```text
 # Bad component registered: pubsub.azure.servicebus.queues with invalid connectionString
