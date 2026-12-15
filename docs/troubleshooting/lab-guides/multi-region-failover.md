@@ -59,7 +59,7 @@ flowchart TD
     RESTORE --> VERIFY["Verify the configured routing behavior after recovery"]
 ```
 
-This is the drill sequence, not a guarantee of a fixed detection, failover, or failback interval. The measured timings and routing results belong to the documented run and Front Door configuration.
+This diagram is the intended drill sequence, not evidence from the retained run and not a guarantee of any detection, failover, or failback interval. Any future measured timings and routing results apply only to that specific run and Front Door configuration.
 
 !!! note "Evidence depth"
     This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/multi-region-failover/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/multi-region-failover/`.
