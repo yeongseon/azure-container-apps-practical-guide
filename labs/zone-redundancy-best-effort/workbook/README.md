@@ -1,5 +1,5 @@
 ---
-title: Workbook: Zone Redundancy Mass Reschedule
+title: "Workbook: Zone Redundancy Mass Reschedule"
 description: Deploy the Azure Monitor workbook for the zone-redundancy mass-reschedule lab.
 ---
 

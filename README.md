@@ -22,11 +22,11 @@ Evidence-driven, operator-focused guide for running containerized applications o
 | [Troubleshooting](https://yeongseon.github.io/azure-container-apps-practical-guide/troubleshooting/) | Playbooks, hands-on labs, KQL query packs, decision tree, evidence map | Lab-validated |
 | [Reference](https://yeongseon.github.io/azure-container-apps-practical-guide/reference/) | CLI reference, environment variables, platform limits | Comprehensive |
 
-**Status legend**: **Lab-validated** = Comprehensive + reproducible labs prove the guidance · **Comprehensive** = Full section, MSLearn-verified, production-ready · **Published** = Core content in place, still expanding · **In progress** = Partial content, active development · **Planned** = Placeholder, content not yet started
+**Status legend**: **Lab-validated** = Comprehensive, and most labs ship a captured, gate-verdict evidence pack — see the [evidence pack index](https://yeongseon.github.io/azure-container-apps-practical-guide/troubleshooting/evidence-pack-index/) for exact per-pack provenance, including labs still in progress or missing a dedicated provenance README · **Comprehensive** = Full section, MSLearn-verified · **Published** = Core content in place, still expanding · **In progress** = Partial content, active development · **Planned** = Placeholder, content not yet started
 
 ## What Makes This Different
 
-- **Lab-validated** — Comprehensive hands-on lab suite with reproducible Bicep, verify scripts, and evidence reports
+- **Evidence-backed labs** — Hands-on lab suite with reproducible Bicep, verify scripts, and captured gate-verdict evidence packs; see the [evidence pack index](https://yeongseon.github.io/azure-container-apps-practical-guide/troubleshooting/evidence-pack-index/) for per-pack provenance status
 - **KQL query packs** — 30+ production-ready queries for Log Analytics and App Insights
 - **Metrics reference** — Platform metrics explained with captures, denominator notes, and dimension mapping
 - **Playbooks** — Structured troubleshooting with competing hypotheses, decision flows, and CLI evidence collection
@@ -70,14 +70,14 @@ Minimal reference applications demonstrating Azure Container Apps patterns:
 
 ## Troubleshooting Labs
 
-Hands-on labs in `labs/` with Bicep templates that reproduce real-world Container Apps issues. Each lab includes:
+Hands-on labs in `labs/` with Bicep templates that reproduce real-world Container Apps issues. Captured lab evidence packs include:
 
 - Falsifiable hypothesis and step-by-step runbook
 - Real Azure deployment data (KQL logs, CLI output)
 - Expected Evidence sections with falsification logic
 - Cross-links to corresponding playbooks
 
-Current evidence-pack framing across the lab corpus: **27/28 falsification labs + 1 metrics evidence baseline = 28 total**. The special-case exception is `labs/metrics-load-test/`, which is the data source for the metrics reference rather than a trigger/fix/falsification lab.
+Current evidence-pack framing across the lab corpus: **28 captured falsification packs + 1 in-progress falsification pack + 1 metrics evidence baseline = 30 evidence-bearing labs**. One lab (`aca-secret-kv-ref-mi-network-path`) is an in-progress reproducer with no captured cohort yet, and three captured packs (`cd-reconnect-rbac-conflict`, `revision-failover`, `scale-rule-mismatch`) do not yet ship a dedicated provenance README — see the [evidence pack index](https://yeongseon.github.io/azure-container-apps-practical-guide/troubleshooting/evidence-pack-index/) for exact per-pack status. The special-case exception is `labs/metrics-load-test/`, which is the data source for the metrics reference rather than a trigger/fix/falsification lab. Captured evidence is historical, point-in-time evidence; consult the index's Captured column and each provenance README for its execution date.
 
 ### ACR Network Path Series
 
