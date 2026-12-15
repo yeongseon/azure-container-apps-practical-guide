@@ -339,7 +339,7 @@ Navigate: **Container App → Settings → Identity**.
 
 ```bash
 az containerapp secret list --name "$APP_NAME" --resource-group "$RG"
-az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[0].env" --output json
+az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json
 ```
 
 | Command | Why it is used |
@@ -348,12 +348,15 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properti
 | `az containerapp show` | Reads environment-variable mappings from the revision template. |
 | `--name` | Identifies the app whose secret references and environment mappings are compared. |
 | `--resource-group` | Locates the app that owns the secret metadata and revision environment array. |
-| `--query` | Makes `az containerapp show` extract the first container's environment-variable array. |
-| `--output` | Makes `az containerapp show` preserve that array as JSON for mapping inspection. |
+| `--query` | Projects every container's name and each env entry's `name` and whether it is `secretRef`-backed, across all containers, without ever emitting the raw `value` field. |
+| `--output` | Makes `az containerapp show` preserve that projection as JSON for mapping inspection. |
 
 - Confirm secret references exist and expected environment variables are present.
 - Failure patterns: `secretRef` points to missing secret, null env var values, stale revision after secret update.
 - If failed → go to [Secret and Key Vault Reference Failure](../playbooks/identity-and-configuration/secret-and-key-vault-reference-failure.md) and [Revision Provisioning Failure](../playbooks/startup-and-provisioning/revision-provisioning-failure.md).
+
+!!! warning "Do not dump the raw `env` array"
+    `--query "properties.template.containers[].env"` (or `[0].env`) returns every environment variable's `value` field in plaintext for entries that are not `secretRef`-backed. If you must inspect an actual value during local, single-use triage, do so only on your own workstation, write the output to a path outside the repository with `umask 077`, never paste it into tickets, chat, or support evidence, and delete it once the investigation is done.
 
 !!! note "Portal capture intentionally omitted for this step"
     The Portal **Secrets** blade is intentionally not captured for this step. The CLI commands above are authoritative because they print secret **references** (env-var name → secret name → Key Vault URI) in a single output, which the Portal splits across multiple blades. Use the CLI as the source of truth for triage; open the Portal **Secrets** blade only when you need the inline edit/version UI.
