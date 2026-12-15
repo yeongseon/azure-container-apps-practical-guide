@@ -55,7 +55,7 @@ Measure outbound identity from a running replica and compare it with the environ
 | Category | Networking Advanced |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/egress-ip-change/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/egress-ip-change/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/egress-ip-change/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/egress-ip-change/`.
 
 ## 1. Question
 
@@ -144,7 +144,7 @@ az containerapp job start --name job-egress-ip --resource-group rg-aca-lab-test4
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Measure the source IP observed by the same dependency before and after the environment change, then test the dependency allow-list first with the prior address and then with the newly observed address while holding the environment and request constant. Treat egress drift as the controlling cause only if the dependency outcome follows that address change.
 
 ## 14. Prevention
 

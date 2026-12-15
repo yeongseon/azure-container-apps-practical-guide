@@ -62,7 +62,7 @@ flowchart TD
 This is the drill sequence, not a guarantee of a fixed detection, failover, or failback interval. The measured timings and routing results belong to the documented run and Front Door configuration.
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/multi-region-failover/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/multi-region-failover/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/multi-region-failover/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/multi-region-failover/`.
 
 ## 1. Question
 
@@ -164,7 +164,7 @@ Environment: `koreacentral` (primary) + `eastus` (secondary), rg-aca-lab-test5 /
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Send repeated requests through the configured Front Door or Traffic Manager endpoint while recording origin health and probe transitions. Verify that the client-facing path moves to the healthy secondary when the primary is unhealthy and follows the configured behavior after primary recovery; direct regional endpoint checks are only supporting controls.
 
 ## 14. Prevention
 
