@@ -141,7 +141,7 @@ invalid: The subnet or its addressPrefix could not be found, or it has multiple 
 
 [Observed] Creating non-overlapping subnet `10.7.1.0/24` (256 IPs) returned `name: subnet-aca-good` — `provisioningState: Succeeded`.
 
-[Documented] Workload profiles environments require at least `/27`, while legacy Consumption-only environments require at least `/23`; workload profiles subnets are delegated to `Microsoft.App/environments` ([Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-virtual-networks#subnet)). The retained run does not identify which environment model the failed `/27` deployment used. CIDR overlap was observed at the virtual-network layer before Container Apps provisioning in this run.
+Microsoft Learn states that workload profiles environments require at least `/27`, while legacy Consumption-only environments require at least `/23`; workload profiles subnets are delegated to `Microsoft.App/environments` ([Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-virtual-networks#subnet)). The retained run does not identify which environment model the failed `/27` deployment used. CIDR overlap was observed at the virtual-network layer before Container Apps provisioning in this run.
 
 Environment: `rg-aca-lab-test7`, `koreacentral`, `az network vnet subnet create`.
 
