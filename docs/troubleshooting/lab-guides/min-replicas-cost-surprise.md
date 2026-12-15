@@ -56,7 +56,7 @@ validation:
 | Category | Cost and Quota |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/min-replicas-cost-surprise/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/min-replicas-cost-surprise/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the replica-floor transition evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -142,7 +142,7 @@ Environment: `koreacentral`, Consumption plan.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Choose a minimum replica count that matches the workload's availability, latency, and cost requirements, then verify the resulting replica floor. Use billing-meter or cost-analysis data to evaluate cost; this retained run does not demonstrate that changing the minimum resolved a billed-cost symptom.
 
 ## 14. Prevention
 
@@ -189,8 +189,8 @@ az containerapp show \
 
 | Command/Parameter | Purpose |
 |---| --- |
-| `az containerapp show` | Reads the restored scale object to confirm the cost-producing minimum replica setting is gone. |
-| `--name` | Reads `"$APP_NAME"` after cleanup to verify its costly minimum replica setting was restored. |
+| `az containerapp show` | Reads the app's scale object after the intended minimum and maximum replica settings are restored. |
+| `--name` | Reads `"$APP_NAME"` after cleanup to verify its final scale settings. |
 | `--resource-group` | Resolves the cleaned app inside the experiment group `"$RG"`. |
 | `--query` | Isolates `"properties.template.scale"` so cleanup verification centers on the restored replica bounds. |
 | `--output` | Keeps the entire cleaned scale object in `json`, including its minimum and maximum replica values. |

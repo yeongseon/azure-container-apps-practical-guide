@@ -19,7 +19,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: 3 replicas confirmed; acaAffinity sticky cookie forces imbalance; affinity=none restores balance
+    notes: 3 replicas and the acaAffinity cookie transition were observed; per-replica distribution and load imbalance were not measured
   core_claims:
     - claim: Azure Container Apps supports ingress session affinity and scale rules.
       source: https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview
@@ -63,7 +63,7 @@ flowchart TD
 Microsoft Learn does not promise a particular intra-revision load-balancing algorithm or perfectly even replica distribution. The diagram compares this lab's samples without generalizing them.
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/replica-load-imbalance/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/replica-load-imbalance/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the affinity and cookie transition evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -174,7 +174,7 @@ Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5, 3 replicas.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Set session affinity according to the application's client-state requirements, then repeat a controlled traffic sample with replica identifiers and per-replica request or utilization counts. The retained run verifies only the affinity and cookie transition, so it does not demonstrate that disabling affinity corrected load imbalance.
 
 ## 14. Prevention
 
@@ -208,7 +208,7 @@ az containerapp update \
 | Command/Parameter | Purpose |
 |---| --- |
 | `az containerapp update` | Restores `"$APP_NAME"` to HTTP autoscaling with 1-3 replicas and a concurrency threshold of 20 by using the flags shown below. |
-| `--name` | Restores scaling on `"$APP_NAME"` after the fixed-replica imbalance sample is complete. |
+| `--name` | Restores scaling on `"$APP_NAME"` after the replica and affinity inspection is complete. |
 | `--resource-group` | Updates the tested app within `"$RG"`, leaving unrelated Container Apps untouched. |
 | `--min-replicas` | In `az containerapp update`, sets the lower replica bound used by this scaling experiment as `1` for **Clean Up** in the `replica-load-imbalance` lab. |
 | `--max-replicas` | In `az containerapp update`, sets the upper replica bound used by this scaling experiment as `3` for **Clean Up** in the `replica-load-imbalance` lab. |
