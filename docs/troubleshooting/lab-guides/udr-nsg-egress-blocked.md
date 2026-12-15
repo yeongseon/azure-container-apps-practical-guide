@@ -55,7 +55,7 @@ Apply an outbound NSG deny for TCP 443, observe the application response change,
 | Category | Networking Advanced |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/udr-nsg-egress-blocked/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/udr-nsg-egress-blocked/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/udr-nsg-egress-blocked/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/udr-nsg-egress-blocked/`.
 
 ## 1. Question
 
@@ -126,8 +126,7 @@ A stronger control would repeat the same request while alternating only the deny
 [Observed] `az network nsg rule create` with `--access Deny --destination-port-ranges 443 --direction Outbound`
 was accepted and applied to the subnet hosting the Container Apps environment.
 
-[Observed] `curl https://${FQDN}` returned HTTP 404 (ingress reachable but outbound HTTPS to
-dependency blocked) while the NSG deny rule was active, compared to HTTP 200 before and after.
+[Observed] `curl https://${FQDN}` returned HTTP 404 while the outbound deny rule was active, compared with HTTP 200 before and after.
 
 [Observed] Removing the deny rule (`az network nsg rule delete`) restored HTTP 200 without any
 container restart or revision change.
@@ -140,7 +139,7 @@ Environment: `rg-aca-lab-test4` / `cae-lab-test4`, `koreacentral`, Consumption p
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Repeat the same request while alternating only the outbound NSG deny rule on, off, and on again, and capture the destination or application trace for each response. Test UDR behavior in a separate workload-profiles route experiment with effective-route evidence rather than treating the NSG sequence as proof of UDR behavior.
 
 ## 14. Prevention
 
