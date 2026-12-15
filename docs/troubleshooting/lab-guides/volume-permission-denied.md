@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: emptyDir readOnly API behavior documented; Azure Files permission scenario corroborated
+    notes: ReadOnly accompanied mount failure and ReadWrite accompanied later recovery; access-mode causation was not proven
   core_claims:
     - claim: Azure Container Apps Azure Files volumes accept `mountOptions` values in the revision template.
       source: https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts-azure-files
@@ -55,11 +55,11 @@ validation:
 | Category | Storage and Volumes |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/volume-permission-denied/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/volume-permission-denied/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does volume permission denied reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Did the retained run observe an Azure Files mount failure with the ReadOnly storage definition and a running revision after a later ReadWrite definition?
 
 ## 2. Setup
 
@@ -73,11 +73,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If access mode explains this run, the mount failure should track a change between ReadOnly and ReadWrite while the share, credentials, revision inputs, and mount options remain unchanged.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The ReadOnly definition is expected to accompany the mount failure and the later ReadWrite definition is expected to accompany a running revision. A single-variable reverse transition would be required to test access-mode causation.
 
 ## 5. Experiment
 
@@ -100,30 +100,32 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 ## 8. Measurement
 
 - [Observed] The first revision shows Azure Files mount failure behavior with `mount error(13): Permission denied`.
-- [Observed] The failing revision either omits `mountOptions` or uses incompatible values.
-- [Observed] The next revision includes the corrected `mountOptions` string.
-- [Correlated] After the change, the same share mounts successfully and the app can proceed.
-- [Inferred] The root cause is Linux mount-permission semantics rather than missing storage credentials.
+- [Observed] The failing storage definition uses `access-mode: ReadOnly`.
+- [Observed] After switching the storage definition to `access-mode: ReadWrite`, the app reaches `Succeeded` and `Running`.
+- [Correlated] The access-mode change and recovery occur in sequence in the retained run.
+- [Inferred] The failure may involve access-mode or CIFS permission handling, but the evidence does not exclude credentials or other storage-definition differences.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] In the retained 2026-05-01 run, the ReadOnly storage definition accompanied repeated `VolumeMountFailure` events, and the later ReadWrite definition accompanied a running revision.
+
+[Inferred] The sequence supports an access-mode-related explanation for this run, but it does not isolate that setting as the unique cause. The repository preserves no configuration diff showing every other input was unchanged and no revert-and-retry control.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Inconclusive] The retained evidence shows failure with the ReadOnly definition and recovery after switching to ReadWrite. It does not prove that ReadOnly itself caused the denial or that Linux mount-permission semantics, rather than credentials or another storage-definition difference, was the root cause.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] The repository does not preserve a revert-and-retry control. A discriminating control would hold the share, credentials, revision, and mount options constant while changing only `accessMode`, then reverse only that setting. If the failure did not track those transitions, the access-mode-specific claim would be falsified.
 
 ## 12. Evidence
 
 - [Observed] The first revision shows Azure Files mount failure behavior with `mount error(13): Permission denied`.
-- [Observed] The failing revision either omits `mountOptions` or uses incompatible values.
-- [Observed] The next revision includes the corrected `mountOptions` string.
-- [Correlated] After the change, the same share mounts successfully and the app can proceed.
-- [Inferred] The root cause is Linux mount-permission semantics rather than missing storage credentials.
+- [Observed] The failing storage definition used `access-mode: ReadOnly`.
+- [Observed] A later storage definition used `access-mode: ReadWrite`, after which the app reached `Succeeded` and `Running`.
+- [Correlated] The access-mode transition and recovery occurred in sequence in the retained run.
+- [Not Proven] The retained evidence does not include a complete configuration diff or prove an access-mode conflict, credential behavior, or CIFS permission semantics.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -147,9 +149,12 @@ Refer to the mount.cifs(8) manual page (e.g. man mount.cifs) and kernel log mess
 
 Environment: `rg-aca-lab-test7`, `koreacentral`, Consumption plan, Standard LRS (`stlabtest7`).
 
+!!! note "Editorial correction"
+    The historical observations above are preserved as recorded. Neither exit code 32 nor the forward ReadOnly-to-ReadWrite recovery proves an access-mode conflict, credential behavior, or CIFS permission semantics. The retained run lacks a complete configuration diff and a single-variable revert control.
+
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+As a proposed operational response, compare the complete storage definitions, credentials, access mode, and mount options before changing one input at a time and checking whether the mount error disappears. The retained forward recovery did not verify ReadWrite as the uniquely effective remediation.
 
 ## 14. Prevention
 
@@ -157,11 +162,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Volume Permission Denied is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+[Inferred] For this run, the permission-denied mount failure accompanied a ReadOnly storage definition and recovery accompanied ReadWrite. Treat access mode as a hypothesis to test, not a deterministic diagnosis, until credentials and other mount inputs are controlled.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, report the observed access modes, mount error, and revision states separately from the inferred cause. Collect a complete before-and-after storage-definition diff, and state that no single-variable revert control is preserved for this run.
 
 ## Clean Up
 
@@ -192,15 +197,12 @@ az containerapp update \
 <!-- diagram-id: volume-permission-denied-page-flow -->
 ```mermaid
 flowchart TD
-    TRIGGER["Apply incompatible Azure Files access or mount options"] --> MOUNT["Revision attempts to mount the share"]
-    MOUNT --> FAILURE["VolumeMountFailure and mount error(13): Permission denied"]
-    FAILURE --> BLOCKED["Container cannot reach the application write step"]
-    BLOCKED --> FIX["Correct the tested access mode or mount options"]
-    FIX --> RECOVER["Next revision mounts the same share successfully"]
-    RECOVER --> WRITE["Application can proceed to its write operation"]
+    READONLY["Apply the tested ReadOnly storage definition"] --> FAILURE["Observe VolumeMountFailure and mount error(13): Permission denied"]
+    FAILURE --> READWRITE["Apply the later ReadWrite storage definition"]
+    READWRITE --> RECOVER["Observe the running revision"]
 ```
 
-The failing run stops at the mount operation, before any application write occurs. The recovery separates successful mounting from later write authorization and does not generalize this access-mode failure to every Azure Files write problem.
+The diagram records the forward sequence preserved by this page. It does not show a controlled access-mode comparison or application-write evidence, so it does not establish that the mode change caused recovery.
 
 ## See Also
 
