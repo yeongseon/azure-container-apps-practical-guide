@@ -175,11 +175,11 @@ When escalating or handing off, preserve the environment and profile names, supp
 [Observed] `az containerapp env workload-profile list --name "cae-lab6"` returned:
 `Consumption` (type: Consumption) and `dedicated-d4` (type: D4, min=1, max=2).
 
-[Observed] App `ca-on-dedicated` created with `--workload-profile-name "dedicated-d4" --cpu 2 --memory 4Gi` returned `state: Running, profile: dedicated-d4` — confirmed scheduled on D4 node.
+[Observed] App `ca-on-dedicated` created with `--workload-profile-name "dedicated-d4" --cpu 2 --memory 4Gi` returned `state: Running` and `profile: dedicated-d4`; this confirms the reported profile assignment, not the identity of an underlying node.
 
 [Not Proven] The retained run did not submit the 8-vCPU request to the Consumption profile and did not test a non-existent profile name. It therefore does not establish either the proposed `ProvisioningFailed` result or a scheduler timeout.
 
-[Documented] Workload profiles available to an environment can be listed and managed with Azure CLI. [Inferred] Selecting a profile compatible with the requested CPU and memory is the appropriate remediation, but an unchanged-resource profile-switch control was not captured here.
+Microsoft Learn documents that workload profiles available to an environment can be listed and managed with Azure CLI. [Inferred] Selecting a profile compatible with the requested CPU and memory is the appropriate remediation, but an unchanged-resource profile-switch control was not captured here.
 
 **Observed compatible request:** `az containerapp create --workload-profile-name "dedicated-d4" --cpu 2 --memory 4Gi` returned a running app on the named profile. Because the resource request also changed, this is not proof that profile selection alone fixed the rejected request.
 
