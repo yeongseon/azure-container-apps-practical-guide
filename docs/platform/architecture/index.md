@@ -325,7 +325,7 @@ Azure Container Apps is powered by KEDA for autoscaling. That phrasing matters b
 
 - **Scale to zero**: Consumption-based apps can scale down to zero when no work is present, then scale back out when a request or event arrives.
 - **Event-driven scaling**: Queue depth, message backlogs, or other event signals can trigger additional replicas.
-- **Resource-driven scaling**: CPU and memory thresholds can influence scale decisions for running workloads.
+- **Resource-driven scaling**: CPU and memory thresholds can influence scale decisions for running workloads, but CPU and memory rules cannot scale a revision to zero on their own — a revision scaled by these rules keeps at least one replica running regardless of `minReplicas`. See [CPU and memory scalers](../scaling/cpu-memory-scaler.md) for the full constraint; do not treat `minReplicas: 0` as sufficient to make a CPU- or memory-scaled revision eligible for scale-to-zero.
 - **HTTP and TCP awareness**: Ingress traffic can participate in scaling behavior when the app is exposed through supported networking modes.
 
 ### Simplified scaling flow
