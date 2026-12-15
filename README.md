@@ -70,14 +70,14 @@ Minimal reference applications demonstrating Azure Container Apps patterns:
 
 ## Troubleshooting Labs
 
-Hands-on labs in `labs/` with Bicep templates that reproduce real-world Container Apps issues. Each lab includes:
+Hands-on labs in `labs/` with Bicep templates that reproduce real-world Container Apps issues. Captured lab evidence packs include:
 
 - Falsifiable hypothesis and step-by-step runbook
 - Real Azure deployment data (KQL logs, CLI output)
 - Expected Evidence sections with falsification logic
 - Cross-links to corresponding playbooks
 
-Current evidence-pack framing across the lab corpus: **28/29 falsification labs + 1 metrics evidence baseline = 29 total**. One lab (`aca-secret-kv-ref-mi-network-path`) is an in-progress reproducer with no captured cohort yet, and three captured packs (`cd-reconnect-rbac-conflict`, `revision-failover`, `scale-rule-mismatch`) do not yet ship a dedicated provenance README — see the [evidence pack index](https://yeongseon.github.io/azure-container-apps-practical-guide/troubleshooting/evidence-pack-index/) for exact per-pack status. The special-case exception is `labs/metrics-load-test/`, which is the data source for the metrics reference rather than a trigger/fix/falsification lab.
+Current evidence-pack framing across the lab corpus: **28 captured falsification packs + 1 in-progress falsification pack + 1 metrics evidence baseline = 30 evidence-bearing labs**. One lab (`aca-secret-kv-ref-mi-network-path`) is an in-progress reproducer with no captured cohort yet, and three captured packs (`cd-reconnect-rbac-conflict`, `revision-failover`, `scale-rule-mismatch`) do not yet ship a dedicated provenance README — see the [evidence pack index](https://yeongseon.github.io/azure-container-apps-practical-guide/troubleshooting/evidence-pack-index/) for exact per-pack status. The special-case exception is `labs/metrics-load-test/`, which is the data source for the metrics reference rather than a trigger/fix/falsification lab. Captured evidence is historical, point-in-time evidence; consult the index's Captured column and each provenance README for its execution date.
 
 ### ACR Network Path Series
 
