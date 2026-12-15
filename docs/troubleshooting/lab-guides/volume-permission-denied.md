@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: emptyDir readOnly API behavior documented; Azure Files permission scenario corroborated
+    notes: ReadOnly accompanied mount failure and ReadWrite accompanied later recovery; access-mode causation was not proven
   core_claims:
     - claim: Azure Container Apps Azure Files volumes accept `mountOptions` values in the revision template.
       source: https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts-azure-files
@@ -59,7 +59,7 @@ validation:
 
 ## 1. Question
 
-Does volume permission denied reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Did the retained run observe an Azure Files mount failure with the ReadOnly storage definition and a running revision after a later ReadWrite definition?
 
 ## 2. Setup
 
@@ -73,11 +73,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If access mode explains this run, the mount failure should track a change between ReadOnly and ReadWrite while the share, credentials, revision inputs, and mount options remain unchanged.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The ReadOnly definition is expected to accompany the mount failure and the later ReadWrite definition is expected to accompany a running revision. A single-variable reverse transition would be required to test access-mode causation.
 
 ## 5. Experiment
 
@@ -197,15 +197,12 @@ az containerapp update \
 <!-- diagram-id: volume-permission-denied-page-flow -->
 ```mermaid
 flowchart TD
-    TRIGGER["Apply incompatible Azure Files access or mount options"] --> MOUNT["Revision attempts to mount the share"]
-    MOUNT --> FAILURE["VolumeMountFailure and mount error(13): Permission denied"]
-    FAILURE --> BLOCKED["Container cannot reach the application write step"]
-    BLOCKED --> FIX["Correct the tested access mode or mount options"]
-    FIX --> RECOVER["Next revision mounts the same share successfully"]
-    RECOVER --> WRITE["Application can proceed to its write operation"]
+    READONLY["Apply the tested ReadOnly storage definition"] --> FAILURE["Observe VolumeMountFailure and mount error(13): Permission denied"]
+    FAILURE --> READWRITE["Apply the later ReadWrite storage definition"]
+    READWRITE --> RECOVER["Observe the running revision"]
 ```
 
-The failing run stops at the mount operation, before any application write occurs. The recovery separates successful mounting from later write authorization and does not generalize this access-mode failure to every Azure Files write problem.
+The diagram records the forward sequence preserved by this page. It does not show a controlled access-mode comparison or application-write evidence, so it does not establish that the mode change caused recovery.
 
 ## See Also
 

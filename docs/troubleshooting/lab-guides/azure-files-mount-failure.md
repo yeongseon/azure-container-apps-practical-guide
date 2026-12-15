@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: mount error + Permission denied system events, fixed with correct key
+    notes: wrong key accompanied mount failure; correct key accompanied later recovery; unique causation was not proven
   core_claims:
     - claim: Azure Container Apps uses environment-level storage definitions to mount Azure Files shares into revisions.
       source: https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts-azure-files
@@ -59,7 +59,7 @@ validation:
 
 ## 1. Question
 
-Does azure files mount failure reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Did the retained run observe an Azure Files mount failure while using the wrong storage account key, and did a later revision recover after the key was corrected?
 
 ## 2. Setup
 
@@ -73,11 +73,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If the storage account key mismatch explains this run, a revision using the wrong key should fail at mount time while a later revision using the correct key should mount successfully when other relevant inputs remain unchanged.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The wrong-key revision is expected to report a mount failure, and the later correct-key revision is expected to reach a healthy state. This forward comparison alone cannot establish that the key change uniquely caused either outcome.
 
 ## 5. Experiment
 

@@ -59,7 +59,7 @@ validation:
 
 ## 1. Question
 
-Does emptydir disk full reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+What does the retained `ENOSPC` observation establish about this workload's temporary-storage use, and what additional measurement would be required to test the proposed exhaustion explanation?
 
 ## 2. Setup
 
@@ -73,11 +73,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If unbounded scratch output exhausts the replica's available temporary storage, filesystem usage should approach the measured capacity before `ENOSPC`, and bounding that output should prevent the same failure when other inputs remain unchanged.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The retained workload is expected to report `ENOSPC` after sustained writes. A controlled repeat that measures capacity and changes only scratch-output behavior would be required to test whether bounded writes prevent recurrence.
 
 ## 5. Experiment
 
