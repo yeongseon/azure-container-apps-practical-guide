@@ -107,15 +107,17 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] In the retained 2026-05-01 run, the revision failed with `VolumeMountFailure` and `mount error(13)` while the environment storage definition used the wrong key; a later revision reached `Succeeded` and `Running` after the key was corrected.
+
+[Inferred] This before-and-after sequence supports a storage-key mismatch as the explanation for this run. It does not isolate the key as the unique cause because the repository preserves one forward comparison, not a control or a revert-and-retry result.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Inferred] The retained evidence supports, but does not prove, that the wrong storage account key caused this run's mount failure. Recovery after correcting the key is consistent with the hypothesis; platform recovery and other changed state were not independently controlled.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] The repository does not preserve a revert-and-retry control for this run. A discriminating control would restore only the wrong key and test whether the same mount failure returns, then restore only the correct key and test whether recovery repeats. Failure to reproduce either transition would falsify the claimed key-specific causal chain.
 
 ## 12. Evidence
 
@@ -157,11 +159,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Azure Files Mount Failure is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+[Inferred] For this run, a wrong Azure Files storage account key accompanied the mount failure and correcting it accompanied recovery. Validate the environment storage definition early, but do not treat recovery after one change as proof of a unique or deterministic cause.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, report the observed mount error and the before-and-after storage definitions separately from the inferred cause. Collect logs from the failing revision before deletion, and state that a revert control was not preserved for this run.
 
 ## Clean Up
 

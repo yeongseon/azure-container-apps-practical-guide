@@ -101,20 +101,22 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 - [Observed] The active revision contains `storageType: EmptyDir` and a mounted scratch path.
 - [Observed] The workload fails only after enough temporary data is generated.
-- [Correlated] Raising `ephemeralStorage` or reducing scratch output removes the failure under the same reproduction steps.
+- [Not Proven] The retained evidence does not include a recovery run after changing storage allocation, cleanup, or scratch-output behavior.
 - [Inferred] The issue is temporary-storage exhaustion, not Azure Files connectivity or credential failure.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] In the retained 2026-05-01 run, the workload wrote 14,500 MB to `/tmp` before logging `ENOSPC`.
+
+[Inferred] The measured sequence is consistent with temporary-storage exhaustion in this workload. It does not establish a Container Apps capacity limit or isolate unbounded writes as the unique cause because no storage-usage baseline, control, or corrected run is preserved. Microsoft Learn documents that total ephemeral storage depends on replica vCPU allocation; for a 0.5-vCPU replica it currently lists 2 GiB.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Inconclusive] The retained run proves that this process encountered `ENOSPC` after reporting 14,500 MB written. It does not prove why the measured amount differs from the documented allocation, that the `EmptyDir` alone reached its limit, or that any proposed remediation restores service.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] No corrective or revert run is preserved. A discriminating test would first measure filesystem capacity and usage, then repeat the same workload with only one control changed, such as bounded scratch output. If `ENOSPC` persisted at the same usage despite that control, the proposed explanation would be falsified.
 
 ## 12. Evidence
 
@@ -125,7 +127,7 @@ To falsify: revert only the corrective change and confirm the failure re-appears
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Bound temporary writes, rotate or remove scratch files, and verify filesystem usage before and after the change. The repository does not preserve a run proving that an `ephemeralStorage` change resolved this scenario.
 
 ## 14. Prevention
 
@@ -133,11 +135,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Emptydir Disk Full is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+[Observed] This workload logged `ENOSPC` after reporting 14,500 MB written. Treat the cause and remediation as inconclusive until filesystem capacity, competing storage use, and a controlled recovery run are captured.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, report the measured write total and `ENOSPC` separately from any capacity-limit inference. Collect filesystem usage, replica resources, and logs from the failing revision, and state that this retained evidence has no corrected or revert run.
 
 ## Expected Evidence
 

@@ -100,22 +100,24 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 ## 8. Measurement
 
 - [Observed] The first revision shows Azure Files mount failure behavior with `mount error(13): Permission denied`.
-- [Observed] The failing revision either omits `mountOptions` or uses incompatible values.
-- [Observed] The next revision includes the corrected `mountOptions` string.
-- [Correlated] After the change, the same share mounts successfully and the app can proceed.
-- [Inferred] The root cause is Linux mount-permission semantics rather than missing storage credentials.
+- [Observed] The failing storage definition uses `access-mode: ReadOnly`.
+- [Observed] After switching the storage definition to `access-mode: ReadWrite`, the app reaches `Succeeded` and `Running`.
+- [Correlated] The access-mode change and recovery occur in sequence in the retained run.
+- [Inferred] The failure may involve access-mode or CIFS permission handling, but the evidence does not exclude credentials or other storage-definition differences.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] In the retained 2026-05-01 run, the ReadOnly storage definition accompanied repeated `VolumeMountFailure` events, and the later ReadWrite definition accompanied a running revision.
+
+[Inferred] The sequence supports an access-mode-related explanation for this run, but it does not isolate that setting as the unique cause. The repository preserves no configuration diff showing every other input was unchanged and no revert-and-retry control.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Inconclusive] The retained evidence shows failure with the ReadOnly definition and recovery after switching to ReadWrite. It does not prove that ReadOnly itself caused the denial or that Linux mount-permission semantics, rather than credentials or another storage-definition difference, was the root cause.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] The repository does not preserve a revert-and-retry control. A discriminating control would hold the share, credentials, revision, and mount options constant while changing only `accessMode`, then reverse only that setting. If the failure did not track those transitions, the access-mode-specific claim would be falsified.
 
 ## 12. Evidence
 
@@ -157,11 +159,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Volume Permission Denied is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+[Inferred] For this run, the permission-denied mount failure accompanied a ReadOnly storage definition and recovery accompanied ReadWrite. Treat access mode as a hypothesis to test, not a deterministic diagnosis, until credentials and other mount inputs are controlled.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, report the observed access modes, mount error, and revision states separately from the inferred cause. Collect a complete before-and-after storage-definition diff, and state that no single-variable revert control is preserved for this run.
 
 ## Clean Up
 
