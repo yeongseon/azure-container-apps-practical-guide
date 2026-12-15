@@ -74,18 +74,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-[Inferred] A configured minimum of five keeps at least five replicas running while the revision is idle; lowering the minimum permits fewer replicas. Microsoft Learn documents that running replicas can incur consumption charges, but this lab did not capture billed usage.
+[Inferred] A configured minimum of five keeps at least five replicas running during a no-client-traffic observation period; lowering the minimum permits fewer replicas. Microsoft Learn documents that running replicas can incur consumption charges, but this lab did not capture billed usage.
 
 ## 4. Prediction
 
-If the minimum is the controlling setting in this run, the idle replica count will match the configured floor and will fall after the floor is lowered. A billing export or cost-analysis record would be required to measure the resulting charge.
+If the minimum is the controlling setting in this run, the replica count during the no-client-traffic observation period will match the configured floor and will fall after the floor is lowered. A billing export or cost-analysis record would be required to measure the resulting charge.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Preserve the recorded minimum-replica settings and replica-list outputs, then compare them without treating the configuration change as proof of billed-cost remediation.
 
 ## 6. Execution
 
@@ -96,34 +96,34 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record scale settings, replica-list output, workload activity, and any available billing-meter data; distinguish replica-floor observations from cost evidence.
 
 ## 8. Measurement
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
 | `az containerapp show --query "properties.template.scale"` | [Observed] Preserved output records `minReplicas` values of 5, 0, and later 1 across the documented runs. |
-| `az containerapp replica list` | [Observed] The retained observations record five idle replicas at a minimum of 5 and zero after a minimum of 0. |
+| `az containerapp replica list` | [Observed] The retained observations record five running replicas during the no-client-traffic observation period at a minimum of 5 and zero after a minimum of 0. |
 | Billing meters or invoice | [Not Proven] No billed-usage record was preserved, so an actual cost difference was not measured. |
 
 ## 9. Analysis
 
-[Observed] The preserved CLI observations show five running replicas with `minReplicas=5`, then zero replicas after `minReplicas=0` and an idle period. [Inferred] The minimum-replica setting explains the replica-floor change in this before-and-after run and is consistent with the documented scaling behavior. [Not Proven] No billing meter, invoice, or controlled repeat was preserved, so the lab does not measure an actual cost increase or isolate the setting from every time-varying factor.
+[Observed] The preserved CLI observations show five running replicas with `minReplicas=5`, then zero replicas after `minReplicas=0` and a no-client-traffic observation period. [Inferred] The minimum-replica setting explains the replica-floor change in this before-and-after run and is consistent with the documented scaling behavior. [Not Proven] No billing meter, invoice, or controlled repeat was preserved, so the lab does not measure an actual cost increase or isolate the setting from every time-varying factor.
 
 ## 10. Conclusion
 
-The replica-floor portion of the hypothesis is supported for this run: the configured values and observed idle replica counts changed together as documented. The cost-surprise claim remains **inconclusive** because the preserved evidence contains a price calculation, not measured billing data. Microsoft Learn documents that Consumption replicas can incur active or reduced idle charges depending on replica state; it does not establish the lab's calculated monthly amount as an observed charge.
+The replica-floor portion of the hypothesis is supported for this run: the configured values and observed replica counts during the no-client-traffic periods changed together as documented. The cost-surprise claim remains **inconclusive** because the preserved evidence contains a price calculation, not measured billing data. Microsoft Learn documents that Consumption replicas can incur active or reduced idle charges depending on replica state; it does not establish the lab's calculated monthly amount as an observed charge.
 
 ## 11. Falsification
 
-A discriminating control would repeat equal-length idle windows on the same revision with `minReplicas=5` and `minReplicas=0`, record replica metrics and the applicable billing meters for both windows, and repeat the sequence. The cost claim would be falsified if comparable billing data showed no attributable usage difference after accounting for free grants, replica state, and other resources. The existing one-way before-and-after observations do not perform that control.
+A discriminating control would repeat equal-length no-client-traffic observation windows on the same revision with `minReplicas=5` and `minReplicas=0`, record replica metrics and the applicable billing meters for both windows, and repeat the sequence. The cost claim would be falsified if comparable billing data showed no attributable usage difference after accounting for free grants, replica state, and other resources. The existing one-way before-and-after observations do not perform that control.
 
 ## 12. Evidence
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
 | `az containerapp show --query "properties.template.scale"` | [Observed] Preserved output records `minReplicas` values of 5, 0, and later 1 across the documented runs. |
-| `az containerapp replica list` | [Observed] The retained observations record five idle replicas at a minimum of 5 and zero after a minimum of 0. |
+| `az containerapp replica list` | [Observed] The retained observations record five running replicas during the no-client-traffic observation period at a minimum of 5 and zero after a minimum of 0. |
 | Billing meters or invoice | [Not Proven] No billed-usage record was preserved, so an actual cost difference was not measured. |
 
 ### Observed Evidence (Live Azure Test — 2026-04-29 — CLI-only reproduction; no Portal captures yet)
@@ -133,8 +133,8 @@ A discriminating control would repeat equal-length idle windows on the same revi
 
 [Observed] `az containerapp update --min-replicas 0` succeeded; subsequent query returned `0`.
 
-[Correlated] `az containerapp replica list` after idle period with `minReplicas=5` showed 5
-running replicas; same command after `minReplicas=0` and idle period showed 0 replicas.
+[Correlated] `az containerapp replica list` after a no-client-traffic observation period with `minReplicas=5` showed 5
+running replicas; the same command after `minReplicas=0` and a no-client-traffic observation period showed 0 replicas.
 
 [Inferred] The additional running replicas can contribute resource-consumption charges under the documented Consumption billing rules. [Not Proven] The preserved evidence does not show that the difference was purely idle compute or that any charge accumulated in this subscription.
 
@@ -167,7 +167,7 @@ When escalating or handing off, preserve the minimum-replica configuration, time
 
 [Inferred] A simple active-rate calculation in the original exercise estimated 5 × 0.5 vCPU × $0.000024/vCPU-s × 2,592,000 s/month ≈ **$155.52/month** (vCPU alone, pre-free-tier). This is not a measured bill and does not account for the documented reduced idle rate, free grants, memory, or the replica's actual billed state.
 
-[Observed] After the configuration change, `az containerapp show --query "properties.template.scale.minReplicas"` returned `1` — the setting applied immediately.
+[Observed] After the configuration change, `az containerapp show --query "properties.template.scale.minReplicas"` returned `1`.
 
 [Observed] The post-change scale query returned `{"minReplicas": 1, "maxReplicas": 10}`.
 
@@ -204,10 +204,10 @@ az containerapp show \
 <!-- diagram-id: min-replicas-cost-surprise-page-flow -->
 ```mermaid
 flowchart TD
-    BASELINE["Record minimum replicas and the idle workload"] --> OBSERVE["Collect replica and billing-meter evidence"]
+    BASELINE["Record minimum replicas and workload activity"] --> OBSERVE["Collect replica and billing-meter evidence"]
     OBSERVE --> FIX["Set the intended minimum replica count"]
     FIX --> VERIFY["Confirm the resulting replica floor"]
-    VERIFY --> COMPARE["Compare idle and zero-replica intervals"]
+    VERIFY --> COMPARE["Compare no-client-traffic observation intervals"]
     COMPARE --> FALSIFY["Restore only the original minimum and repeat"]
 ```
 
