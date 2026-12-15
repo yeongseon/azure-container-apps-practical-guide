@@ -3,6 +3,9 @@ content_sources:
   references:
     - type: mslearn-adapted
       url: https://learn.microsoft.com/en-us/azure/container-apps/containers#container-registries
+    - type: self-generated
+      url: https://docs.docker.com/docker-hub/usage/pulls/
+      justification: Docker's official pull-usage documentation defines the anonymous Docker Hub quota interpreted from the retained response headers.
   diagrams:
     - id: docker-hub-rate-limit-lab-flow
       type: flowchart
@@ -15,7 +18,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
     notes: 'ratelimit-limit: 100;w=21600, ratelimit-remaining: 99;w=21600 from registry-1.docker.io'
@@ -37,7 +40,7 @@ validation:
 ---
 # Docker Hub Rate Limit Lab
 
-Reproduce a public-registry pull-rate failure pattern, then prove that authenticated pulls or a controlled registry source remove the issue.
+Inspect a public-registry rate-limit response and define the evidence needed to determine whether authenticated pulls or a controlled registry source remove an observed Container Apps image-pull failure.
 
 ## Lab Metadata
 
@@ -71,7 +74,7 @@ flowchart TD
 *Figure: A registry rate-limit response is the required evidence before the lab changes authentication or image source and retries the deployment.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/docker-hub-rate-limit/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/docker-hub-rate-limit/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/docker-hub-rate-limit/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/docker-hub-rate-limit/`.
 
 ## 1. Question
 
@@ -89,11 +92,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If an anonymous Docker Hub quota is exhausted, a Container Apps image pull should be blocked. A failing revision log plus a controlled authenticated retry would be required to attribute recovery to the registry change.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The expected behavior is that the failure symptom appears when the trigger condition is present and that correcting the configuration resolves it within one revision deployment cycle. The retained run does not prove that complete sequence.
 
 ## 5. Experiment
 
@@ -115,31 +118,31 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- [Observed] Anonymous pulls eventually emit a rate-limit-style system log entry.
-- [Correlated] The failure appears during revision creation or scale-out, not after the app code starts.
-- [Observed] Registry configuration changes from empty or anonymous to authenticated after `az containerapp registry set`.
-- [Inferred] If a subsequent revision succeeds without changing the app code, the registry source was the failure domain.
+- [Measured] The 2026-05-01 HTTP response reported an anonymous quota window of 100 pulls per 21,600 seconds and 99 pulls remaining.
+- [Observed] The retained run says `ca-dockerhub-rate` deployed successfully from `alpine:latest`; it contains no failing revision or Container Apps system-log entry.
+- [Not Proven] No preserved before-and-after registry configuration shows that authentication was applied.
+- [Not Proven] Because quota exhaustion and a corrected retry were not captured, this run does not determine whether a Container Apps failure was caused or fixed by Docker Hub rate limiting.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The HTTP headers show that an anonymous Docker Hub quota applied to the request and still had quota remaining. The Container App then deployed successfully. No exhausted-quota response, image-pull failure log, registry-configuration comparison, or successful authenticated retry is preserved. The lab therefore documents the rate-limit mechanism, but its app-level causal outcome is **inconclusive**.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Observed] Anonymous quota headers were present and the app deployment succeeded. [Not Proven] This run did not reproduce quota exhaustion, a Container Apps image-pull failure, or recovery after authentication; it cannot assign a root cause to an app failure.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] No falsification cycle is preserved. A discriminating control would first capture an exhausted-quota response and the matching failing revision log, then retry the same image and app with only registry authentication changed. Continued failure after authentication, or success while the anonymous quota remains exhausted without that change, would falsify the authentication-only explanation.
 
 ## 12. Evidence
 
-- [Observed] Anonymous pulls eventually emit a rate-limit-style system log entry.
-- [Correlated] The failure appears during revision creation or scale-out, not after the app code starts.
-- [Observed] Registry configuration changes from empty or anonymous to authenticated after `az containerapp registry set`.
-- [Inferred] If a subsequent revision succeeds without changing the app code, the registry source was the failure domain.
+- [Observed] Run date: 2026-05-01; environment: `rg-aca-lab-test6` / `cae-lab6`; app: `ca-dockerhub-rate`.
+- [Measured] Docker Hub returned `ratelimit-limit: 100;w=21600` and `ratelimit-remaining: 99;w=21600` for the anonymous request.
+- [Observed] The app deployed successfully from Docker Hub in the retained run.
+- [Not Proven] The capture contains no exhausted quota, Container Apps pull failure, authenticated configuration, or post-change recovery.
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only observations; no Portal captures yet)
 
 ```text
 # Rate limit headers from Docker Hub (anonymous pull)
@@ -151,13 +154,13 @@ curl -s -I https://registry-1.docker.io/v2/
 
 - `[Measured]` Docker Hub rate limit: **100 pulls per 6 hours** per source IP.
 - `[Observed]` `ratelimit-remaining: 99` confirms anonymous pull quota is active and depleting.
-- `[Observed]` Source IP `121.190.225.37` — shared outbound IP of the Container Apps environment.
-- `[Inferred]` Multiple apps in the same environment share the same outbound IP, accelerating rate limit exhaustion.
-- `[Observed]` Fix: `az containerapp registry set` configures authenticated pull, bypassing anonymous rate limits.
+- `[Observed]` Docker Hub reported source IP `121.190.225.37`; the retained evidence does not independently map it to the Container Apps environment.
+- `[Not Proven]` This run does not show multiple apps sharing that source IP or exhausting its quota.
+- Microsoft Learn documents that Azure Container Apps supports registry credentials for image pulls. [Not Proven] The retained run does not show `az containerapp registry set` being applied or resolving a failure.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+The proposed remediation is to apply the Runbook change, then verify whether the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
 
 ## 14. Prevention
 
@@ -165,15 +168,15 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Docker Hub Rate Limit is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+This run observed an active anonymous Docker Hub quota, but not a Container Apps failure caused by exhaustion. Diagnose an incident from the failing revision's pull logs and quota response before changing registry authentication or image source.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the exhausted-quota response, failing revision logs, image reference, source IP evidence, and before-and-after registry configuration. Quota headers with remaining pulls do not prove that rate limiting caused the incident.
 
 ## Expected Evidence
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only observations; no Portal captures yet)
 
 **Environment:** `rg-aca-lab-test6` / `cae-lab6`, `koreacentral`, Consumption plan.
 **App:** `ca-dockerhub-rate`, image: `alpine:latest` from Docker Hub.
@@ -183,11 +186,11 @@ When escalating or handing off: confirm the trigger condition is present before 
 
 [Observed] App deployed successfully using `alpine:latest` from Docker Hub (anonymous pull).
 
-[Inferred] In production, multiple Container Apps environments sharing the same egress IP exhaust the 100-pull/6h anonymous limit, causing `ImagePullBackOff` / `ErrImagePull` errors. Authenticated Docker Hub accounts get 200 pulls/6h (free) or unlimited (paid).
+[Not Proven] This run did not observe multiple environments sharing the reported source IP, quota exhaustion, or `ImagePullBackOff` / `ErrImagePull` in Container Apps.
 
-**Fix:** `az containerapp registry set --server index.docker.io --username <user> --password <token>` — switches to authenticated pull, bypassing anonymous rate limit.
+**Proposed fix:** `az containerapp registry set --server index.docker.io --username <user> --password <token>` configures authenticated registry access. Its effect was not captured in this run.
 
-**Alternative Fix:** Mirror the image to ACR: `az acr import --source docker.io/library/alpine:latest --image alpine:latest` — eliminates Docker Hub dependency entirely.
+**Proposed alternative:** Mirror the image to ACR with `az acr import --source docker.io/library/alpine:latest --image alpine:latest`. This path was not captured in this run.
 
 ## Clean Up
 
@@ -216,5 +219,6 @@ az containerapp update \
 
 ## Sources
 
+- [Docker Hub pull usage and limits](https://docs.docker.com/docker-hub/usage/pulls/)
 - [Container registries in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/containers#container-registries)
 - [Troubleshoot container start failures in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/troubleshoot-container-start-failures)
