@@ -339,7 +339,7 @@ Navigate: **Container App → Settings → Identity**.
 
 ```bash
 az containerapp secret list --name "$APP_NAME" --resource-group "$RG"
-az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json
+az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" --output json
 ```
 
 | Command | Why it is used |
@@ -348,7 +348,7 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properti
 | `az containerapp show` | Reads environment-variable mappings from the revision template. |
 | `--name` | Identifies the app whose secret references and environment mappings are compared. |
 | `--resource-group` | Locates the app that owns the secret metadata and revision environment array. |
-| `--query` | Projects every container's name and each env entry's `name` and whether it is `secretRef`-backed, across all containers, without ever emitting the raw `value` field. |
+| `--query` | Projects every container's name and each env entry's `name` and `secretRef`, across all containers. `secretRef` is `null` for a literal-value entry and the referenced secret's name for a secret-backed entry; the raw `value` field is never selected. |
 | `--output` | Makes `az containerapp show` preserve that projection as JSON for mapping inspection. |
 
 - Confirm secret references exist and expected environment variables are present.

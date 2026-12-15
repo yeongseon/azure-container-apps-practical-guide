@@ -119,7 +119,7 @@ ContainerAppSystemLogs_CL
 
 ```bash
 az containerapp secret list --name "$APP_NAME" --resource-group "$RG"
-az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json
+az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" --output json
 az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "identity" --output json
 ```
 
@@ -131,7 +131,7 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "identity
 | `az containerapp show` | Projects every container's environment-variable name/`secretRef` bindings so each `secretRef` can be matched to the secret inventory. |
 | `--name` (`az containerapp show`) | Reads environment mappings and identity from `$APP_NAME`. |
 | `--resource-group` (`az containerapp show`) | Retrieves the affected app configuration from `$RG`. |
-| `--query` (`az containerapp show`) | Projects each container's name and each env entry's `name` plus whether it is `secretRef`-backed, across all containers, beside app identity data, without ever emitting the raw `value` field. |
+| `--query` (`az containerapp show`) | Projects each container's name and each env entry's `name` and `secretRef`, across all containers, beside app identity data. `secretRef` is `null` for a literal-value entry and the referenced secret's name for a secret-backed entry; the raw `value` field is never emitted. |
 | `--output` (`az containerapp show`) | Preserves the projected environment and identity structures as JSON for correlation. |
 
 !!! warning "Do not dump the raw `env` array"
@@ -145,7 +145,7 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "identity
 | Evidence | Command/Query | Purpose |
 |---|---|---|
 | Secret inventory | `az containerapp secret list --name "$APP_NAME" --resource-group "$RG"` | Verify that each referenced secret exists |
-| Environment mapping | `` az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json `` | Confirm `secretRef` names and env mapping across all containers, without exposing plaintext values |
+| Environment mapping | `` az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" --output json `` | Confirm `secretRef` names and env mapping across all containers, without exposing plaintext values |
 | Identity configuration | `az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "identity" --output json` | Verify managed identity is present |
 | Key Vault secret state | `az keyvault secret show --vault-name "my-kv" --name "my-secret" --query "attributes.enabled" --output tsv` | Confirm the referenced secret is enabled |
 | Vault access scope | `az role assignment list --scope "$(az keyvault show --name "my-kv" --resource-group "$RG" --query id --output tsv)" --assignee "$(az containerapp show --name "$APP_NAME" --resource-group "$RG" --query identity.principalId --output tsv)" --output table` | Verify the app identity has access |
@@ -184,7 +184,7 @@ $ az containerapp show --name "$APP_NAME" --resource-group "$RG" --query provisi
 
 ```bash
 az containerapp secret list --name "$APP_NAME" --resource-group "$RG"
-az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json
+az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" --output json
 ```
 
 | Command/Parameter | Purpose |
@@ -195,7 +195,7 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properti
 | `az containerapp show` | Shows which environment variables consume each secret across every container, identifying references that still use an obsolete name. |
 | `--name` (`az containerapp show`) | Reads environment mappings from `$APP_NAME`. |
 | `--resource-group` (`az containerapp show`) | Opens the app in `$RG` before comparing environment references with its secret inventory. |
-| `--query` (`az containerapp show`) | Lists every container's environment entry name and whether it is `secretRef`-backed, so the misspelled or absent `secretRef` can be found directly, without emitting the raw `value` field. |
+| `--query` (`az containerapp show`) | Lists every container's environment entry `name` and `secretRef`, so the misspelled or absent `secretRef` name can be found directly, without emitting the raw `value` field. |
 | `--output` (`az containerapp show`) | Returns the projected environment array as JSON so every `secretRef` remains visible. |
 
 

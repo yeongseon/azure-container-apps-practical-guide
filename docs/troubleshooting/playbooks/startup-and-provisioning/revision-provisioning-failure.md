@@ -102,14 +102,14 @@ ContainerAppSystemLogs_CL
 
 ```bash
 az containerapp revision list --name "$APP_NAME" --resource-group "$RG" --output table
-az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template" --output json
+az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{name:name, image:image, command:command, args:args, resources:resources, probes:probes}" --output json
 az containerapp secret list --name "$APP_NAME" --resource-group "$RG"
 ```
 
 | Command | Purpose |
 |---|---|
 | `az containerapp revision list --name "$APP_NAME" --resource-group "$RG" --output table` | Lists revisions, so you can see whether rollout state matches the failure pattern. |
-| `az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template" --output json` | Reads the Container App resource and extracts the field selected by `properties.template` in structured form for operator review, which is the specific surface this troubleshooting step needs to confirm. |
+| `az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{name:name, image:image, command:command, args:args, resources:resources, probes:probes}" --output json` | Reads the Container App resource and projects, for every container, the configuration fields this troubleshooting step needs (image, command, args, resources, probes) without the raw `env` array, which can contain plaintext `value` entries. |
 | `az containerapp secret list --name "$APP_NAME" --resource-group "$RG"` | Lists the secret names currently defined on the app so you can verify that every `secretRef` used by the revision points to a real secret. |
 
 ## 5. Evidence to Collect
@@ -119,12 +119,12 @@ az containerapp secret list --name "$APP_NAME" --resource-group "$RG"
 | Evidence | Command/Query | Purpose |
 |---|---|---|
 | Revision state | `az containerapp revision list --name "$APP_NAME" --resource-group "$RG" --output table` | Confirm the new revision never becomes healthy |
-| Full template | `az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template" --output json` | Validate container configuration fields |
+| Container configuration | `az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{name:name, image:image, command:command, args:args, resources:resources, probes:probes}" --output json` | Validate container configuration fields (image, command, args, resources, probes) without dumping the raw `env` array |
 | Secret inventory | `az containerapp secret list --name "$APP_NAME" --resource-group "$RG"` | Check unresolved `secretRef` candidates |
 | System provisioning logs | `az containerapp logs show --name "$APP_NAME" --resource-group "$RG" --type system` | Identify immediate provisioning failures |
 | Probe configuration | `az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[0].probes" --output json` | Validate startup/readiness behavior |
 | Resource configuration | `az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[0].resources" --output json` | Check resource-related misconfiguration |
-| Environment mapping | `` az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json `` | Confirm env names and `secretRef` references across all containers, without exposing plaintext values |
+| Environment mapping | `` az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" --output json `` | Confirm env names and `secretRef` references across all containers, without exposing plaintext values |
 | Provisioning-related system logs | KQL on `ContainerAppSystemLogs_CL` | Correlate failure reason over time |
 
 ### Useful Context
@@ -164,7 +164,7 @@ ContainerAppReady   → Running state reached
 
 ```bash
 az containerapp revision list --name "$APP_NAME" --resource-group "$RG" --output table
-az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template" --output json
+az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{name:name, image:image, command:command, args:args, resources:resources, probes:probes}" --output json
 az containerapp logs show --name "$APP_NAME" --resource-group "$RG" --type system
 az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[0].resources" --output json
 ```
@@ -194,14 +194,14 @@ If the template matches a known-good revision and logs instead show later-stage 
 
 ```bash
 az containerapp secret list --name "$APP_NAME" --resource-group "$RG"
-az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json
+az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" --output json
 az containerapp logs show --name "$APP_NAME" --resource-group "$RG" --type system
 ```
 
 | Command | Purpose |
 |---|---|
 | `az containerapp secret list --name "$APP_NAME" --resource-group "$RG"` | Lists the secret names currently defined on the app so you can verify that every `secretRef` used by the revision points to a real secret. |
-| `` az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, usesSecretRef:secretRef!=\`null\`}}" --output json `` | Reads the Container App resource and projects, for every container, each environment variable's `name` and whether it is `secretRef`-backed, which is the specific surface this troubleshooting step needs to confirm — without ever emitting the raw `value` field. |
+| `` az containerapp show --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" --output json `` | Reads the Container App resource and projects, for every container, each environment variable's `name` and `secretRef`, which is the specific surface this troubleshooting step needs to confirm — `secretRef` is `null` for a literal-value entry and the referenced secret's name for a secret-backed entry, and the raw `value` field is never emitted. |
 | `az containerapp logs show --name "$APP_NAME" --resource-group "$RG" --type system` | Pulls Container Apps system logs, which is where provisioning, probe, scaler, and image-pull failures appear before application code starts. |
 
 !!! warning "Do not dump the raw `env` array"
