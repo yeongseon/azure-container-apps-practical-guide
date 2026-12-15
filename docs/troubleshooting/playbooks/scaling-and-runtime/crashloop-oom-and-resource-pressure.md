@@ -11,7 +11,7 @@ content_sources:
 content_validation:
   status: verified
   last_reviewed: 2026-09-11
-  reviewer: ai-agent
+  reviewer: agent
   core_claims:
     - claim: Azure Container Apps supports startup, readiness, and liveness probes.
       source: https://learn.microsoft.com/en-us/azure/container-apps/health-probes
@@ -263,17 +263,20 @@ let Crashes = ContainerAppSystemLogs_CL
 ```bash
 # Check for memory-related app settings
 az containerapp show --name "$APP_NAME" --resource-group "$RG" \
-  --query "properties.template.containers[0].env[?contains(name, 'MEMORY') || contains(name, 'HEAP')]" \
-  --output table
+  --query "properties.template.containers[].{container:name, env:env[?contains(name, 'MEMORY') || contains(name, 'HEAP')].{name:name, value:value, secretRef:secretRef}}" \
+  --output json
 ```
 
 | Command or parameter | Purpose |
 |---|---|
 | `az containerapp show` | Reads environment variables that control memory behavior (heap size, buffer limits, GC tuning) to identify if an app-level setting contributes to the leak. |
 | `--name` | Selects the workload whose probe and CPU settings explain slow startup. |
-| `--output` | Formats as `table` (readable environment variable names and values). |
-| `--query` | Filters for MEMORY and HEAP variables only, reducing output to the diagnostically relevant settings. |
+| `--output` | Formats as `json` so nested per-container results are readable. |
+| `--query` | Filters every container's `env` array to names containing `MEMORY` or `HEAP`, projecting `name`, `value`, and `secretRef` per entry; `value` is `null` when the entry is `secretRef`-backed. |
 | `--resource-group` | Reads memory-related environment variables from the app in its owning resource group. |
+
+!!! warning "Handling value-bearing output locally"
+    This query intentionally returns the literal tuning value (for example a heap-size argument) so it can be compared against the memory limit. Run it locally only, do not paste the output into a ticket or chat, and confirm none of the matched names (`MEMORY`, `HEAP`) are unexpectedly bound to a connection string or credential before sharing any derived summary.
 
 ### H4: Application startup crash
 

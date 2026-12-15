@@ -197,6 +197,9 @@ az containerapp show \
 | `--query` | Filters to `"properties.template.containers[0].env[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING']"`, excluding unrelated environment variables. |
 | `--output` | Displays the baseline variable's name and secret reference as a `table` for the post-trigger comparison. |
 
+!!! note "Handling value-bearing output locally"
+    This filter can return a literal `value` if the experiment later replaces the `secretRef` with an inline connection string (see Trigger the failure, below). Run it locally only and do not paste the raw output into a ticket or chat; the baseline state itself is `secretRef`-backed and does not expose a value.
+
 Expected output:
 
 - The app shows `secretRef: appinsights-connection-string` for `APPLICATIONINSIGHTS_CONNECTION_STRING`.
@@ -263,6 +266,9 @@ az monitor app-insights query \
 | `--apps` (`az monitor app-insights query`) | Targets the deployed Application Insights application ID `"$APPINSIGHTS_ID"` while checking for recent request telemetry. |
 | `--analytics-query` (`az monitor app-insights query`) | Runs `"requests | where timestamp > ago(5m) | count"` against `"$APPINSIGHTS_ID"`; absence is meaningful only for an SDK-instrumented workload with a measured baseline. |
 
+!!! note "Handling value-bearing output locally"
+    The first command intentionally returns the literal invalid connection string injected by `trigger.sh`, which is this step's evidence. Run it locally only, do not paste the raw output into a ticket or chat, and discard the session once the experiment comparison is recorded.
+
 Expected output:
 
 - The env var now shows a literal invalid value instead of a secret reference.
@@ -304,6 +310,9 @@ az monitor log-analytics query \
 | `--output` (`az monitor log-analytics workspace show`) | Returns only the workspace customer ID as `tsv`, making it valid input for the following Log Analytics query. |
 | `--workspace` (`az monitor log-analytics query`) | In `az monitor log-analytics query`, targets the Log Analytics workspace captured from the lab deployment as `"$WORKSPACE_ID"` for **Diagnose with additional evidence and restore the valid configuration** in the `observability-tracing` lab. |
 | `--analytics-query` (`az monitor log-analytics query`) | Supplies `"union isfuzzy=true AppTraces, traces | where TimeGenerated > ago(15m) | summarize count()"`; a zero count is inconclusive with the baseline image. |
+
+!!! note "Handling value-bearing output locally"
+    `az containerapp env show --query "properties.daprAIConnectionString"` returns the literal Application Insights connection string for the environment. Run it locally only, do not paste the raw output into a ticket or chat, and prefer a presence-only check (confirm the field is non-null) when the actual value is not needed.
 
 Restore the valid connection string using the original secret reference:
 

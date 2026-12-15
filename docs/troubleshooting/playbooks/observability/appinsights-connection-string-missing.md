@@ -15,7 +15,7 @@ content_sources:
 content_validation:
   status: verified
   last_reviewed: 2026-07-18
-  reviewer: ai-agent
+  reviewer: agent
   core_claims:
     - claim: Azure Container Apps can send OpenTelemetry data to Application Insights when telemetry destinations are configured.
       source: https://learn.microsoft.com/en-us/azure/container-apps/opentelemetry-agents
@@ -88,7 +88,7 @@ flowchart TD
     az containerapp show \
         --name "$APP_NAME" \
         --resource-group "$RG" \
-        --query "properties.template.containers[0].env[].{name:name,secretRef:secretRef}" \
+        --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}" \
         --output json
     ```
 
@@ -97,7 +97,7 @@ flowchart TD
     | `az containerapp show` | Read the container app's configuration to verify it defines the environment variables or secrets that hold the Application Insights connection string or SDK configuration. |
     | `--name` | Specify the container app by name. |
     | `--resource-group` | Specify the resource group where the container app is deployed. |
-    | `--query "properties.template.containers[0].env[].{name:name,secretRef:secretRef}"` | Extract only the environment variables and their secret references; if the app's telemetry configuration depends on a secret, verify the reference name matches an existing secret. |
+    | `--query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}"` | Project each container's name plus each env entry's `name` and `secretRef` across every container, never `value`; if the app's telemetry configuration depends on a secret, verify the `secretRef` name matches an existing secret. |
     | `--output json` | Return JSON for reliable field extraction. |
 
 3. Verify that you are querying the intended Application Insights component.
