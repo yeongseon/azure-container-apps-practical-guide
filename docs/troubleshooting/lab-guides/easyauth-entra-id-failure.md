@@ -38,7 +38,7 @@ validation:
 ---
 # EasyAuth Entra ID Failure Lab
 
-Trigger an Entra ID redirect URI mismatch for Container Apps built-in auth, then fix the callback alignment and validate successful sign-in.
+Inspect the preserved built-in authentication and redirect URI observations, then define the browser controls needed to test the mismatch and recovery hypothesis.
 
 ## Lab Metadata
 
@@ -76,7 +76,7 @@ flowchart TD
 *Figure: The redirect URI is compared by Microsoft Entra ID; the corrected authorization response returns to Container Apps authentication before the app response reaches the browser.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/easyauth-entra-id-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/easyauth-entra-id-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -186,7 +186,7 @@ Environment: `koreacentral`, rg-aca-lab-test5, App ID `<app-id>`.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+**Proposed remediation:** register the documented Container Apps callback described in the Runbook section, then repeat the same browser sign-in and preserve both the Entra response and authenticated app result. The retained run records the URI correction but not recovery.
 
 ## 14. Prevention
 

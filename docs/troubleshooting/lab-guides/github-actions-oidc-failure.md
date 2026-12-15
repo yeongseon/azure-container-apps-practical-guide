@@ -55,11 +55,11 @@ validation:
 | Category | Deployment and CI/CD |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/github-actions-oidc-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/github-actions-oidc-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does a federated credential subject for `wrong-branch` cause the `main` workflow's Azure sign-in to fail with `AADSTS70021`, and does replacing it with the matching subject restore sign-in?
+Does a federated credential subject for `wrong-branch` cause the `main` workflow's token exchange to be rejected, and does replacing it with the matching subject restore sign-in?
 
 ## 2. Setup
 
@@ -73,11 +73,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-A federated credential subject that does not match the `main` workflow token will cause Azure sign-in to fail with `AADSTS70021`; replacing only that credential with the exact matching subject will restore sign-in.
+A federated credential subject that does not match the `main` workflow token should cause the token exchange to be rejected; the exact error code was not preserved in this run. Replacing only that credential with the exact matching subject is the proposed remediation, but restored sign-in was not preserved.
 
 ## 4. Prediction
 
-If subject mismatch is the controlling variable, the same workflow will fail Azure sign-in with the `wrong-branch` credential, succeed with the matching `main` credential, and fail again when only the mismatched credential is restored.
+If subject mismatch is the controlling variable, the same workflow should have its token exchange rejected with the `wrong-branch` credential, succeed with the matching `main` credential, and be rejected again when only the mismatched credential is restored. The exact rejection code must be captured rather than predicted.
 
 ## 5. Experiment
 
@@ -99,7 +99,7 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- `[Not Proven]` No retained workflow log shows the first run failing with `AADSTS70021`.
+- `[Not Proven]` No retained workflow log shows the first token exchange being rejected or preserves its exact error code.
 - `[Observed]` The retained Entra credential listing contains a `wrong-branch` subject and later a `main` subject.
 - `[Not Proven]` No retained workflow log shows Azure sign-in succeeding or reaching the Container Apps step after the change.
 - `[Inferred]` The subject change is consistent with correcting a claim mismatch, but the lab does not isolate that explanation from other workflow or identity changes.
@@ -110,22 +110,22 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 10. Conclusion
 
-**Inconclusive.** The credential subject change was observed, but the claimed `AADSTS70021` failure and successful Azure sign-in were not preserved. The current evidence does not prove that subject mismatch caused the workflow failure or that replacing the credential restored the workflow.
+**Inconclusive.** The credential subject change was observed, but the claimed token-exchange rejection, its exact error code, and successful Azure sign-in were not preserved. The current evidence does not prove that subject mismatch caused the workflow failure or that replacing the credential restored the workflow.
 
 ## 11. Falsification
 
-A discriminating control would preserve the token issuer, subject, and audience plus the Azure login result for four otherwise identical runs: mismatched credential, matching credential, mismatch restored, and matching credential restored. A successful exchange with nonmatching claims, or `AADSTS70021` when all three values match, would falsify the proposed subject-mismatch explanation. This control was not preserved.
+A discriminating control would preserve the token issuer, subject, and audience plus the Azure login result for four otherwise identical runs: mismatched credential, matching credential, mismatch restored, and matching credential restored. A successful exchange with nonmatching claims, or a rejected exchange after all three values match and propagation has completed, would falsify the proposed subject-mismatch explanation. This control was not preserved.
 
 ## 12. Evidence
 
-- `[Not Proven]` The repository does not preserve the first workflow run or its claimed `AADSTS70021` error.
+- `[Not Proven]` The repository does not preserve the first workflow run, the rejected token exchange, or its exact error code.
 - `[Observed]` The retained credential state records a subject for `wrong-branch` and a later subject for `main`.
 - `[Not Proven]` The repository does not preserve the post-change workflow run or successful Azure sign-in.
 - `[Inferred]` The subject correction is consistent with resolving a claim mismatch, but it does not exclude other identity, audience, issuer, workflow, or RBAC changes.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+**Proposed remediation:** recreate the federated credential with issuer, subject, and audience values that exactly match the workflow token, allow for credential propagation, and rerun the same Azure login step. The retained run records the subject correction but not a successful exchange.
 
 ## 14. Prevention
 
@@ -150,13 +150,13 @@ When escalating or handing off, preserve the workflow trigger context, non-secre
 
 [Observed] `az ad app federated-credential list --id "<app-id>"` showed `{"name": "gh-oidc-wrong", "subject": "repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/wrong-branch"}`.
 
-[Inferred] When a GitHub Actions workflow runs on the `main` branch, the OIDC token contains `sub: repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/main`. Azure AD matches this against all federated credentials — no match with `wrong-branch` → `AADSTS70021: No matching federated identity record found`.
+[Inferred] A `main` workflow token using `sub: repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/main` would not match the preserved `wrong-branch` credential, so the token exchange should be rejected. The exact error code was not preserved in this run; Microsoft Learn documents that `AADSTS70021` can also occur while a federated credential is propagating, and error codes can change as diagnostics become more granular.
 
 [Observed] Fix applied: Deleted `gh-oidc-wrong` credential, created `gh-oidc-main` with `subject: "repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/main"`.
 
 [Observed] After fix: `az ad app federated-credential list` returned `{"name": "gh-oidc-main", "subject": "repo:...refs/heads/main"}` — subject now matches the GitHub Actions OIDC token for `main` branch deployments.
 
-[Documented] A GitHub federated credential must match the token's issuer, subject, and audience. `[Not Proven]` The retained evidence does not include the workflow token or exchange result, and OIDC failures are not limited to subject mismatch.
+[Documented] A GitHub federated credential must match the token's issuer, subject, and audience. `[Not Proven]` The retained evidence does not include the workflow token, exchange result, or exact rejection code, and OIDC failures are not limited to subject mismatch.
 
 **Fix:** Delete the incorrect federated credential and recreate with the exact `subject` matching the GitHub Actions workflow context.
 
@@ -200,4 +200,6 @@ The flow tests one credential-subject mismatch. It does not classify every GitHu
 
 - [Use GitHub Actions to connect to Azure](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect)
 - [Workload identity federation](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation)
+- [Workload identity federation considerations](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations)
+- [Microsoft Entra authentication and authorization error codes](https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes)
 - [Authentication with GitHub](https://learn.microsoft.com/en-us/azure/container-apps/authentication-github)
