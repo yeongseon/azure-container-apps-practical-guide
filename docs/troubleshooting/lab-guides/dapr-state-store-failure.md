@@ -15,10 +15,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: state.redis component with nonexistent Redis host accepted by API; fails at Dapr sidecar init
+    notes: state.redis component with nonexistent Redis host accepted by API and named in the sidecar initialization failure; post-removal recovery and a reversal control were not preserved
   core_claims:
     - claim: Dapr components are environment-scoped in Azure Container Apps.
       source: https://learn.microsoft.com/en-us/azure/container-apps/dapr-components
@@ -82,7 +82,7 @@ flowchart TD
 
 ## 1. Question
 
-Does dapr state store failure reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does registering the preserved `state.redis` component with a nonexistent host produce the captured sidecar initialization failure, and does removing that component restore sidecar and application health?
 
 ## 2. Setup
 
@@ -96,11 +96,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+Registering the `state.redis` component with the preserved nonexistent Redis host will produce an `INIT_COMPONENT_FAILURE`, and removing that component will allow the sidecar and application to return to a healthy state.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+If the invalid host is the controlling variable, the sidecar log will name that host in an `INIT_COMPONENT_FAILURE`, the same health probe will recover after removal, and the failure will recur when the identical component is reintroduced without any other change.
 
 ## 5. Experiment
 
@@ -128,15 +128,15 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+`[Observed]` The sidecar log names `state-bad`, the nonexistent Redis host, the DNS lookup failure, and the resulting fatal exit. This directly supports the failure mechanism in that run. `[Not Proven]` The record contains no post-removal sidecar startup log, application health probe, state operation, or reversal control, so recovery and unique causality were not tested.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+**Partially observed.** The preserved log directly attributes the recorded sidecar initialization failure to DNS resolution of the configured nonexistent Redis host. Component removal was observed, but restored sidecar, application, and state-operation health are **Not Proven** by the retained evidence; the full remediation conclusion remains inconclusive.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating control would preserve the same sidecar-health and state-operation probes before removal, after removal, after reintroducing the identical invalid component, and after a second removal while holding all other configuration constant. Healthy startup with the invalid host still configured, or continued initialization failure after removal, would falsify the proposed explanation. This control was not preserved in the recorded run.
 
 ## 12. Evidence
 
@@ -186,9 +186,10 @@ az containerapp env dapr-component list \
 
 - `[Observed]` `state.redis` component with nonexistent `redisHost` accepted by API — no registration error.
 - `[Observed]` daprd log: `INIT_COMPONENT_FAILURE` + `no such host` — DNS lookup fails for fake Redis hostname.
-- `[Observed]` daprd exits with `level=fatal` — the sidecar crash-loops, making the revision unhealthy.
-- `[Observed]` After `az containerapp env dapr-component remove`: component list empty, daprd starts cleanly.
-- `[Inferred]` Dapr validates state store connections eagerly at startup (unlike pubsub); a bad Redis host causes immediate fatal crash.
+- `[Observed]` daprd exits with `level=fatal` after the component initialization error.
+- `[Observed]` After `az containerapp env dapr-component remove`: the component list is empty.
+- `[Not Proven]` No retained post-removal log, health probe, or state operation shows that daprd started cleanly or the revision recovered.
+- `[Inferred]` In this run, Dapr attempted the state-store connection during component initialization; the evidence does not establish a general contrast with pub/sub validation timing.
 
 Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5, Dapr 1.16.4-msft.6.
 
@@ -202,11 +203,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Dapr State Store Failure is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained log strongly identifies the nonexistent Redis host as the reason for this run's sidecar initialization failure. Treat component removal as a candidate remediation until the same health and state-operation probes demonstrate recovery and a controlled reversal reproduces the failure.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the component definition, the fatal initialization log, and matching sidecar-health and state-operation results before and after remediation. Separate the observed initialization cause from the still-unproven recovery claim.
 
 ## Clean Up
 
