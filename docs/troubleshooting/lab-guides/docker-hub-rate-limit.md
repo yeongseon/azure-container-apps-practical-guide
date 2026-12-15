@@ -121,7 +121,7 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 - [Measured] The 2026-05-01 HTTP response reported an anonymous quota window of 100 pulls per 21,600 seconds and 99 pulls remaining.
 - [Observed] The retained run says `ca-dockerhub-rate` deployed successfully from `alpine:latest`; it contains no failing revision or Container Apps system-log entry.
 - [Not Proven] No preserved before-and-after registry configuration shows that authentication was applied.
-- [Inconclusive] Because quota exhaustion and a corrected retry were not captured, this run does not determine whether a Container Apps failure was caused or fixed by Docker Hub rate limiting.
+- [Not Proven] Because quota exhaustion and a corrected retry were not captured, this run does not determine whether a Container Apps failure was caused or fixed by Docker Hub rate limiting.
 
 ## 9. Analysis
 
@@ -156,7 +156,7 @@ curl -s -I https://registry-1.docker.io/v2/
 - `[Observed]` `ratelimit-remaining: 99` confirms anonymous pull quota is active and depleting.
 - `[Observed]` Docker Hub reported source IP `121.190.225.37`; the retained evidence does not independently map it to the Container Apps environment.
 - `[Not Proven]` This run does not show multiple apps sharing that source IP or exhausting its quota.
-- `[Documented]` Azure Container Apps supports registry credentials for image pulls. [Not Proven] The retained run does not show `az containerapp registry set` being applied or resolving a failure.
+- Microsoft Learn documents that Azure Container Apps supports registry credentials for image pulls. [Not Proven] The retained run does not show `az containerapp registry set` being applied or resolving a failure.
 
 ## 13. Solution
 
