@@ -43,7 +43,7 @@ validation:
 ---
 # Custom Domain TLS Renewal Lab
 
-Simulate a renewal-eligibility failure by breaking the managed certificate DNS prerequisites, then restore the required records and verify that hostname binding can proceed again.
+Inspect a preserved hostname-validation failure associated with a missing managed-certificate DNS prerequisite, and distinguish that observation from an untested certificate-renewal claim.
 
 ## Lab Metadata
 
@@ -59,7 +59,7 @@ Simulate a renewal-eligibility failure by breaking the managed certificate DNS p
 
 ## 1. Question
 
-Does custom domain tls renewal reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does the preserved hostname-validation failure establish that a missing `asuid` TXT record caused a managed-certificate renewal failure, or only that the record was required when adding the hostname?
 
 ## 2. Setup
 
@@ -73,18 +73,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If the missing `asuid` TXT record is the cause of the captured validation failure, adding the matching record and repeating the same hostname operation should change that operation from `InvalidCustomHostNameValidation` to success. A separate renewal-state capture would be required to test renewal itself.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The hostname-add operation should reject the domain while its required TXT record is absent and should pass after that record is restored. The retained evidence does not predict or measure a certificate-renewal cycle.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Run the hostname-add attempt with the TXT prerequisite absent, capture the validation response and domain verification ID, then add only the matching record and repeat the same operation. The preserved run contains only the failed attempt and ID query.
 
 ## 6. Execution
 
@@ -95,31 +95,31 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record the hostname-add response, domain verification ID, DNS answer, binding state, and certificate state before and after the single DNS change. The preserved evidence records only the failed response and verification ID.
 
 ## 8. Measurement
 
-- [Observed] The verification ID from the app matches the `asuid` TXT record only in the healthy state.
-- [Observed] Binding status changes after DNS corruption without any app revision change.
-- [Inferred] Because only DNS prerequisites changed, certificate validation or renewal eligibility is the controlling variable.
+- [Observed] On 2026-04-29, `hostname add` returned `InvalidCustomHostNameValidation` and named the missing `asuid` TXT record and expected verification ID.
+- [Observed] The app's domain verification ID was retrieved separately and matched the value named by the error.
+- [Not Proven] The retained evidence contains no successful post-change hostname binding, certificate state, renewal attempt, or repeated control run.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The captured error is consistent with the documented requirement for an `asuid` TXT record during custom-domain validation. It directly supports the narrower finding that the attempted hostname addition failed because Azure could not find that record. It does not show a certificate renewal failure, a corrected run, or controls that exclude concurrent DNS or platform changes.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+**Inconclusive for TLS renewal.** The preserved run observed a hostname-validation rejection associated with a missing TXT record, but did not observe renewal or recovery. The narrower hostname-add prerequisite is **Observed** and agrees with Microsoft Learn; renewal causality and full service restoration are **Not Proven** by this run.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+No falsification run is preserved. A discriminating control would keep the app, hostname, certificate state, and other DNS records fixed; capture the failed hostname operation with the TXT record absent; add only the matching TXT record; repeat the identical operation; then remove only that record and repeat once more. Even that control would test hostname validation, not renewal; renewal requires dated certificate-state evidence before and after an actual renewal attempt.
 
 ## 12. Evidence
 
-- [Observed] The verification ID from the app matches the `asuid` TXT record only in the healthy state.
-- [Observed] Binding status changes after DNS corruption without any app revision change.
-- [Inferred] Because only DNS prerequisites changed, certificate validation or renewal eligibility is the controlling variable.
+- [Observed] The failed hostname-add response identified a missing `asuid` TXT record and supplied the expected verification ID.
+- [Observed] A separate CLI query returned that same verification ID.
+- [Not Proven] No retained artifact shows a healthy binding, DNS restoration, certificate issuance or renewal, or symptom recurrence after a controlled reversal.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -149,7 +149,7 @@ az containerapp show --name ca-easyauth --resource-group rg-aca-lab-test2 \
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Add the documented DNS record, then repeat hostname validation and separately inspect certificate state. Do not report renewal recovery unless an actual renewal attempt and resulting certificate state are captured.
 
 ## 14. Prevention
 
@@ -157,11 +157,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Custom Domain Tls Renewal is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained run validates the missing-TXT hostname error, not a TLS renewal failure. Check every documented managed-certificate requirement when investigating renewal, and preserve certificate state plus before-and-after DNS answers before assigning a unique cause.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, report the captured `InvalidCustomHostNameValidation` as **Observed**, the missing TXT record as the documented hostname-validation prerequisite, and renewal causality as **Not Proven** unless certificate-state and controlled recovery evidence are also available.
 
 ## Clean Up
 

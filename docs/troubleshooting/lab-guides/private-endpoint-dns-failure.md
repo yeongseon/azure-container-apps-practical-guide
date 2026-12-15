@@ -43,7 +43,7 @@ validation:
 ---
 # Private Endpoint DNS Failure Lab
 
-Break private endpoint name resolution by omitting the VNet link for the private DNS zone, then restore that link and verify that the app resolves the dependency to a private IP.
+Inspect preserved control-plane evidence for an omitted private DNS zone VNet link, and identify the client-side DNS and request evidence still needed to establish causality.
 
 ## Lab Metadata
 
@@ -59,7 +59,7 @@ Break private endpoint name resolution by omitting the VNet link for the private
 
 ## 1. Question
 
-Does private endpoint dns failure reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does the preserved VNet-link inventory demonstrate that the missing private DNS zone link caused application name-resolution and container-pull failures?
 
 ## 2. Setup
 
@@ -73,18 +73,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If the absent VNet link is the cause, the same client should fail to resolve the dependency to its private IP before the link is created and should resolve it after the link reaches `Completed`, with the endpoint, DNS record, client, and network path otherwise unchanged.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The zone-link inventory should be empty before creation and show a completed link afterward. A causal result additionally requires paired DNS answers and application or image-pull outcomes from the same controlled run.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+List the zone links, run a DNS lookup and dependency request from one fixed client, create only the VNet link, and repeat those client-side checks. The preserved run contains the link listings but not the paired lookup or request results.
 
 ## 6. Execution
 
@@ -95,31 +95,31 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record zone-link state, endpoint and record inventory, client-side DNS answers, and the same dependency request before and after link creation. The preserved evidence records only the link state.
 
 ## 8. Measurement
 
-- [Observed] Private endpoint inventory remains constant throughout the lab.
-- [Observed] The failing state shows no private DNS VNet link for the zone.
-- [Inferred] Because only the VNet link changed, DNS linkage explains the behavior shift.
+- [Observed] On 2026-04-29, the private DNS zone link list was empty before link creation.
+- [Observed] After creation, the link state was `Completed` (and the preserved notes record `provisioningState: Succeeded`).
+- [Not Proven] The retained evidence does not preserve private-endpoint inventory, paired DNS answers, a failed application or image-pull request, or recovery of that request.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The run demonstrates an absent VNet link followed by successful link provisioning. Microsoft Learn documents that a private DNS zone can be linked to a virtual network to resolve private-endpoint domains, so the configuration change is relevant. However, the retained artifacts do not measure name resolution or application transport before and after the change, and therefore do not isolate the link as the cause of either claimed symptom.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+**Inconclusive for application failure and recovery.** The missing link and later `Completed` link are **Observed**; their effect on DNS answers and container pulls is **Not Proven** in the preserved evidence. The causal explanation remains an inference consistent with the documented private DNS design, not a demonstrated root cause for this run.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+No falsification run is preserved. A discriminating control would query the same dependency FQDN from the same client before link creation, after the link reaches `Completed`, and again after removing only that link. It would record the returned IP and the same application or image-pull request each time while holding endpoint, zone records, routes, firewall rules, and app revision constant. A completed control-plane link without those data does not falsify competing DNS or transport causes.
 
 ## 12. Evidence
 
-- [Observed] Private endpoint inventory remains constant throughout the lab.
-- [Observed] The failing state shows no private DNS VNet link for the zone.
-- [Inferred] Because only the VNet link changed, DNS linkage explains the behavior shift.
+- [Observed] The zone had no VNet links in the captured pre-change listing.
+- [Observed] The newly created link reached `Completed` and `Succeeded` states.
+- [Not Proven] No retained lookup or request result demonstrates the claimed DNS failure, `connection refused`, container-pull failure, or post-link recovery.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -145,15 +145,15 @@ az network private-dns link vnet list \
 |---|---|
 | `az network private-dns link ...` | Creates or inspects networking resources such as VNets, DNS zones, routes, or private endpoints. |
 
-- `[Observed]` Private DNS zone `privatelink.azurecr.io` with **no VNet links** — DNS resolution fails, container pulls fail with `connection refused`.
+- `[Observed]` Private DNS zone `privatelink.azurecr.io` had **no VNet links** in the captured listing. `[Not Proven]` The retained output does not show a DNS lookup or container-pull failure.
 - `[Observed]` After `az network private-dns link vnet create`: `virtualNetworkLinkState: Completed` within ~30 s.
-- `[Inferred]` Without the VNet link, the DNS zone is unreachable from within the VNet; private endpoints require both the zone and a VNet registration link.
+- `[Inferred]` The missing link could prevent clients in that VNet from using this private DNS zone; the retained run does not show the client's DNS path.
 - `[Observed]` After `az network private-dns link vnet create`: `linkState: Completed`, `provisioningState: Succeeded`.
-- `[Inferred]` Without a VNet link, VMs/container apps in the VNet cannot resolve private endpoint DNS records.
+- `[Not Proven]` A client-side lookup is required to establish whether this app failed to resolve the private-endpoint record in this run.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Create the documented zone link, then verify DNS resolution from the affected client and repeat the original dependency request. Treat link provisioning as a configuration correction, not proof of symptom recovery.
 
 ## 14. Prevention
 
@@ -161,11 +161,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Private Endpoint Dns Failure is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+This run preserves control-plane evidence for a missing and then completed VNet link, but not a reproduced DNS or application failure. Diagnose DNS and transport separately, and do not treat successful link creation alone as proof that it corrected the user-visible symptom.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, include the zone-link state, client-side DNS answers, resolved IP, endpoint inventory, and the same before-and-after application request. Label link causality **Not Proven** when only control-plane provisioning state is available.
 
 ## Clean Up
 
