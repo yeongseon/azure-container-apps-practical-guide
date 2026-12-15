@@ -37,7 +37,7 @@ validation:
 ---
 # Multi-Region Failover Lab
 
-Validate a two-region Container Apps failover design by breaking the primary path, observing Front Door steering, and then confirming controlled recovery.
+Validate that two regional Container Apps endpoints can serve independently, then disable and restore primary ingress. The retained run does not include Front Door probe or client-steering evidence, so automatic failover remains unproven.
 
 ## Lab Metadata
 
@@ -66,7 +66,7 @@ This is the drill sequence, not a guarantee of a fixed detection, failover, or f
 
 ## 1. Question
 
-Does multi region failover reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Do both regional endpoints serve independently, and does the retained primary-ingress simulation demonstrate automatic client failover or only regional endpoint readiness and primary recovery?
 
 ## 2. Setup
 
@@ -80,18 +80,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+Disabling primary ingress should make the primary endpoint unavailable while the independently deployed secondary remains healthy. Automatic client failover requires a configured traffic-steering layer and evidence that client requests moved to the secondary; direct backend checks alone cannot demonstrate that behavior.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+Direct checks should show the primary response change after ingress is disabled while the secondary continues to return HTTP 200. Re-enabling ingress should restore the primary endpoint. Automatic failover would require client-path and Front Door or Traffic Manager probe evidence that is not part of those direct checks.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Check both regional endpoints directly, disable primary ingress, repeat both direct checks, and then restore primary ingress. To test automatic failover separately, preserve the traffic manager configuration, probe transitions, and repeated requests through its client-facing endpoint.
 
 ## 6. Execution
 
@@ -102,31 +102,31 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+The retained run records direct HTTP status checks for both regional endpoints, primary ingress disablement, continued secondary readiness, and primary recovery after ingress was re-enabled. It contains no Front Door origin-group configuration, probe transition, or client request routed through Front Door.
 
 ## 8. Measurement
 
-- Front Door origin-group settings.
-- Timestamps showing the interval between injected failure and observed traffic shift.
-- Direct backend checks proving the secondary region was actually ready to serve traffic.
+- [Observed] Direct checks showed both regional endpoints at HTTP 200 before the simulation, primary HTTP 404 after ingress disablement, and secondary HTTP 200 throughout.
+- [Observed] The primary direct endpoint returned to HTTP 200 after ingress was re-enabled.
+- [Not Proven] No retained Front Door origin-group, health-probe, client-path, or traffic-shift evidence demonstrates automatic failover or failback.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The direct checks establish that the secondary endpoint remained ready during a simulated primary ingress outage and that the primary endpoint recovered after ingress was restored. They do not test a regional outage, Front Door health detection, or traffic steering. Because clients were not observed through a configured failover layer, the run cannot support a causal claim about automatic failover or its timing.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+Independent secondary readiness and primary ingress recovery are **Observed** for this simulated run. Automatic multi-region client failover and failback are **Not Proven**; the causal outcome for traffic steering is therefore inconclusive.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating failover run would send repeated requests only through the configured Front Door or Traffic Manager endpoint while preserving origin configuration and probe transitions. Requests continuing to reach the failed primary after its origin is marked unhealthy, or no requests reaching the healthy secondary, would falsify the configured automatic-failover claim. The retained direct-origin checks cannot perform that falsification.
 
 ## 12. Evidence
 
-- Front Door origin-group settings.
-- Timestamps showing the interval between injected failure and observed traffic shift.
-- Direct backend checks proving the secondary region was actually ready to serve traffic.
+- [Observed] Direct primary and secondary endpoint status values before, during, and after the simulated primary ingress outage.
+- [Observed] Secondary readiness during the simulation and primary recovery after ingress restoration.
+- [Not Proven] Front Door configuration, probe state, client traffic shift, failover interval, and failback behavior were not captured.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -172,11 +172,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Multi Region Failover is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+This run reproduces a simulated primary ingress outage while confirming secondary readiness; it does not reproduce automatic multi-region failover. Validate the client-facing steering layer and its probes before describing the design as failover-tested.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, distinguish direct-origin availability from client-path failover. Preserve origin-group configuration, probe transitions, request destinations, timestamps, and recovery behavior before making a traffic-steering conclusion.
 
 ## Clean Up
 
