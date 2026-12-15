@@ -22,10 +22,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: "startup probe port 9999 → revision Unhealthy/Failed in 45s; fix Bicep → Healthy/Provisioned"
+    notes: "ca-bicep-timeout with startup probe port 9999 → Unhealthy/Failed in 45s; separate ca-bicep-fixed app → Healthy/Provisioned; same-app fix not tested"
   core_claims:
     - claim: A revision-scope update creates a new revision and that revision must become healthy for a successful rollout.
       source: https://learn.microsoft.com/en-us/azure/container-apps/revisions
@@ -56,7 +56,7 @@ validation:
 | Category | Deployment and CI/CD |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/bicep-deployment-timeout/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/bicep-deployment-timeout/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/bicep-deployment-timeout/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/bicep-deployment-timeout/`.
 
 ## 1. Question
 
@@ -74,11 +74,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If the startup probe targets a port where the app is not listening, the resulting revision should remain unhealthy. A controlled retest on the same app, changing only the probe, would be needed to establish that condition as the unique cause of recovery.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The expected behavior is that the failure symptom appears when the trigger condition is present and that correcting the configuration resolves it within one revision deployment cycle. The retained run does not prove that complete sequence.
 
 ## 5. Experiment
 
@@ -100,31 +100,31 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- [Observed] The second deployment creates a new revision instead of modifying the existing one in place.
-- [Observed] The bad revision remains in a failed or processing state while system logs show readiness or startup failure symptoms.
-- [Observed] After the probe is fixed, a new revision becomes healthy and the deployment completes.
-- [Inferred] The deployment delay came from revision readiness, not from Bicep syntax or resource-group provisioning alone.
+- [Observed] In the 2026-05-01 CLI capture, `ca-bicep-timeout` reached `Unhealthy` within about 45 seconds while probe-failure messages were reported.
+- [Observed] A separate app, `ca-bicep-fixed`, reported `provisioningState: Succeeded`; the retained command output does not show a same-app before-and-after revision sequence.
+- [Inferred] The wrong startup-probe port is consistent with the unhealthy revision and the reported probe failures.
+- [Not Proven] The retained evidence does not show that a Bicep operation timed out or that changing only the probe caused recovery.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The preserved run records an unhealthy app configured with startup probe port 9999 while the app listened on port 80, plus repeated probe-failure messages. It also records successful provisioning for a differently named fixed app. This supports the probe mismatch as an explanation, but the app identity changed and no deployment-operation timeline or controlled same-app retest was preserved. The causal outcome is therefore **inconclusive**, not a demonstrated Bicep timeout or an isolated probe-only comparison.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Inferred] The observed probe failures and unhealthy state are consistent with a startup-probe port mismatch. [Not Proven] The retained evidence does not establish that Bicep timed out, that the probe was the only changed variable, or that platform recovery and other app differences were excluded.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] No revert-and-retest cycle is preserved for the 2026-05-01 run. A discriminating control would use the same app and image, restore only startup probe port 9999, record the deployment operation and unhealthy revision, then correct only that port and record recovery. Failure to reproduce the unhealthy state after restoring the bad probe would falsify the probe-only explanation.
 
 ## 12. Evidence
 
-- [Observed] The second deployment creates a new revision instead of modifying the existing one in place.
-- [Observed] The bad revision remains in a failed or processing state while system logs show readiness or startup failure symptoms.
-- [Observed] After the probe is fixed, a new revision becomes healthy and the deployment completes.
-- [Inferred] The deployment delay came from revision readiness, not from Bicep syntax or resource-group provisioning alone.
+- [Observed] Run date: 2026-05-01; environment: `rg-aca-lab-test6` / `cae-lab6`; failing app: `ca-bicep-timeout`; fixed app: `ca-bicep-fixed`.
+- [Observed] The failing app was reported `Unhealthy` with repeated `[ProbeFailed]` messages; the separate fixed app reported successful provisioning and a healthy revision.
+- [Inferred] The wrong probe port plausibly explains the failing app's state.
+- [Not Proven] A Bicep timeout, a same-app recovery, and a probe-only causal control are not present in the retained capture.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 **Environment:** `rg-aca-lab-test6` / `cae-lab6`, `koreacentral`, Consumption plan.
 **App:** `ca-bicep-timeout` (startup probe port 9999, app listens on 80).
@@ -151,13 +151,13 @@ az containerapp show --name "ca-bicep-fixed" \
 
 [Observed] Startup probe on port 9999 (wrong port): revision reached `Unhealthy` within 45s.
 
-[Observed] Fixed Bicep (probe removed): `provisioningState: Succeeded`, revision `healthState: Healthy`.
+[Observed] The separate comparison app, `ca-bicep-fixed`, reported `provisioningState: Succeeded` and revision `healthState: Healthy`; no same-app probe-only correction was retained.
 
-[Inferred] A misconfigured startup probe port causes the platform to time out waiting for readiness. The Bicep deployment itself does not timeout — it completes, but the resulting revision is Unhealthy.
+[Inferred] The misconfigured startup probe port is consistent with the unhealthy revision. [Not Proven] The capture does not include the Bicep deployment operation needed to determine whether it timed out, completed, or was merely delayed.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+The proposed remediation is to apply the Runbook change, then verify whether the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
 
 ## 14. Prevention
 
@@ -165,11 +165,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Bicep Deployment Timeout is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained run demonstrates an unhealthy revision with probe-failure symptoms, not a proven Bicep timeout. Treat a probe mismatch as a hypothesis to verify against deployment-operation state and a same-app revision comparison.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the deployment operation, failing revision logs, app identity, and exact probe configuration. Do not label the incident a Bicep timeout or a probe-caused failure until a same-app comparison excludes other changed variables.
 
 ## Clean Up
 
@@ -200,7 +200,7 @@ flowchart TD
     VERIFY --> COMPARE[Compare this run before and after evidence]
 ```
 
-The `bicep-deployment-timeout-page-flow` diagram isolates startup-probe configuration as the changed variable by comparing the non-ready deployment and system logs with the corrected revision's recovery.
+The `bicep-deployment-timeout-page-flow` diagram shows the control needed to isolate startup-probe configuration. The preserved 2026-05-01 capture used different app names, so it did not complete that control.
 
 ## See Also
 

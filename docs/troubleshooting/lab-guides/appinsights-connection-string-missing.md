@@ -267,6 +267,9 @@ az containerapp update \
 | `az monitor app-insights component show` | Reads the connection string directly from the deployed Application Insights resource so the binding is deterministic and never depends on a hardcoded literal. |
 | `az containerapp update --set-env-vars` | Adds `APPLICATIONINSIGHTS_CONNECTION_STRING` to the Container App, triggering creation of a new Healthy revision that emits telemetry. |
 
+!!! note "Handling value-bearing output locally"
+    `--query "connectionString"` prints the literal Application Insights connection string to the shell variable. Run this locally only, do not echo or paste `$APPLICATIONINSIGHTS_CONNECTION_STRING` into a ticket or chat, and prefer the production Key Vault `secretref:` pattern described next so the literal value never needs to be handled interactively again.
+
 For production, store the connection string in Azure Key Vault and inject it via `--secrets` / `--env-vars` with a `secretref:` reference rather than embedding the literal value in the Container App template.
 
 ### Prevention guidance
@@ -337,6 +340,9 @@ When escalating an "Application Insights is empty but the app is up" case on Azu
     | Command | Purpose |
     |---|---|
     | `az containerapp show --subscription "$AZ_SUBSCRIPTION" --name "$APP_NAME" --resource-group "$RG" --query "properties.template.containers[0].env[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING']"` | Extracts only the Application Insights connection-string env var from the live revision template so support can prove whether telemetry silence starts with missing configuration rather than with ingestion. |
+
+    !!! note "Handling value-bearing output locally"
+        This query returns the literal connection string when the entry is a plain `value` rather than a `secretRef`. Run it locally only and do not paste the raw output into a ticket or chat; confirm presence/source with a name-only filter (`env[?name=='APPLICATIONINSIGHTS_CONNECTION_STRING'].name`) first if the actual value is not needed.
 
 2. Look for the startup log line `Azure Monitor configured: telemetry export enabled` (or your app's equivalent) to confirm the SDK actually ran `configure_azure_monitor()`. Its absence usually means the env var was never read by the worker:
 

@@ -11,7 +11,7 @@ content_sources:
 content_validation:
   status: verified
   last_reviewed: 2026-09-11
-  reviewer: ai-agent
+  reviewer: agent
   core_claims:
     - claim: Ingress must be enabled on a container app before it can accept HTTP or TCP traffic.
       source: https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview
@@ -311,8 +311,8 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" \
 
 # Check app's actual listening port (from container config or Dockerfile)
 az containerapp show --name "$APP_NAME" --resource-group "$RG" \
-  --query "properties.template.containers[0].env[?name=='PORT' || name=='CONTAINER_APP_PORT']" \
-  --output table
+  --query "properties.template.containers[].{container:name, env:env[?name=='PORT' || name=='CONTAINER_APP_PORT'].{name:name, value:value}}" \
+  --output json
 ```
 
 | Command/Parameter | Purpose |
@@ -320,9 +320,11 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" \
 | `az containerapp show` | Retrieves the configured ingress target port for comparison with the port where the container actually listens. |
 | `--name` (`az containerapp show`) | Checks `$APP_NAME`, whose declared listener must match ingress `targetPort`. |
 | `--resource-group` (`az containerapp show`) | Reads both port-related queries from the app in `$RG`. |
-| `--query` (`az containerapp show`) | Places ingress target port beside declared container ports so a listener mismatch is apparent without scanning the full template. |
-| `--output` (`az containerapp show`) | Emits the scalar target port and the matching environment-variable rows in forms suited to direct comparison. |
+| `--query` (`az containerapp show`) | Places ingress target port beside declared container ports (across every container) so a listener mismatch is apparent without scanning the full template. The query returns literal values for `PORT` and `CONTAINER_APP_PORT` because they are expected to contain port numbers; run it locally and do not share the output until every returned value is confirmed non-sensitive. |
+| `--output` (`az containerapp show`) | Emits nested per-container environment-variable matches as JSON so each matching name and value remains visible. |
 
+!!! warning "Handle value-bearing output locally"
+    Run the environment-variable query locally only. Do not paste or share its JSON output until you have confirmed that every returned value is non-sensitive.
 
 ### H5: Firewall/NSG blocking
 
