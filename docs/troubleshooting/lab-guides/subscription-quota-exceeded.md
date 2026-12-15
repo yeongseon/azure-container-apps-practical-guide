@@ -84,7 +84,7 @@ If a request is blocked by the measured quota, the failed control-plane response
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Preserve the environment-usage output and, for a real incident, the failed request and matching quota scope; this retained run includes no remediation.
 
 ## 6. Execution
 
@@ -95,7 +95,7 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record quota scope, dimension, usage, limit, requested demand, and control-plane response; this retained run has no quota failure or before-and-after fix.
 
 ## 8. Measurement
 
