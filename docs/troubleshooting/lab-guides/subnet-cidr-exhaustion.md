@@ -21,7 +21,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
     notes: NetcfgSubnetRangesOverlap reproduced; CIDR-exhaustion causality and successful environment provisioning on /24 not proven
@@ -121,7 +121,7 @@ A discriminating run would record the environment type and attempt otherwise ide
 - [Observed] Container Apps environment creation on `/27` returned an ambiguous network-configuration error; creation of a separate non-overlapping `/24` subnet succeeded.
 - [Not Proven] No output shows that the `/27` was undersized for the actual environment type, that size was the only changed variable, or that environment creation succeeded on `/24`.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 **Environment:** `rg-aca-lab-test7`, `koreacentral`.
 **VNet:** `vnet-cidr-lab7` (`10.7.0.0/23`), existing subnet: `subnet-aca` (`10.7.0.0/27`).

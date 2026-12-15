@@ -21,10 +21,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: "NSG deny-443 HTTP 200→404→200 cycle confirmed"
+    notes: outbound deny-443 sequence observed as HTTP 200→404→200; unique NSG causality and UDR behavior not proven
   core_claims:
     - claim: Workload profiles environments support user-defined routes.
       source: https://learn.microsoft.com/en-us/azure/container-apps/user-defined-routes
@@ -121,7 +121,7 @@ A stronger control would repeat the same request while alternating only the deny
 - [Strongly Suggested] The NSG rule controlled the test application's HTTPS dependency path during this sequence.
 - [Not Proven] No retained artifact shows replica degradation, a UDR effect, an image-pull failure, or the identity of the blocked endpoint.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 [Observed] `az network nsg rule create` with `--access Deny --destination-port-ranges 443 --direction Outbound`
 was accepted and applied to the subnet hosting the Container Apps environment.
