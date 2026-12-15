@@ -130,7 +130,7 @@ The API rejection explicitly identifies the absence of a Linux AMD64 child manif
 - [Observed] `mcr.microsoft.com/azuredocs/containerapps-helloworld:latest` was accepted with HTTP 200.
 - [Not Proven] The run did not inspect and repair one image's manifest while holding the command and application content constant.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 ```text
 # ARM64 image (arm64v8/alpine) → rejected with platform error

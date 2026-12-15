@@ -125,7 +125,7 @@ The synchronous API error states that 8 vCPU is invalid for workload profile typ
 | App configuration | [Measured] The rejected and accepted requests used 8 vCPU/16 GiB and 2 vCPU/4 GiB respectively. |
 | Control profile expansion | [Not Proven] The capture does not include a profile expansion or an unchanged-resource retry. |
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only observations; no Portal captures yet)
 
 [Observed] `az containerapp create --cpu 8 --memory 16Gi --workload-profile-name d4-profile`
 against a Dedicated environment with a D4 profile returned:
@@ -167,7 +167,7 @@ When escalating or handing off, preserve the environment and profile names, supp
 
 ## Expected Evidence
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only observations; no Portal captures yet)
 
 **Environment:** `rg-aca-lab-test6` / `cae-lab6`, `koreacentral`.
 **Workload Profiles:** `Consumption` (default), `dedicated-d4` (D4 type, min=1 node, max=2 nodes).
