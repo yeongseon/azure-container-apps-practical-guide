@@ -151,7 +151,7 @@ az containerapp show --name "ca-bicep-fixed" \
 
 [Observed] Startup probe on port 9999 (wrong port): revision reached `Unhealthy` within 45s.
 
-[Observed] Fixed Bicep (probe removed): `provisioningState: Succeeded`, revision `healthState: Healthy`.
+[Observed] The separate comparison app, `ca-bicep-fixed`, reported `provisioningState: Succeeded` and revision `healthState: Healthy`; no same-app probe-only correction was retained.
 
 [Inferred] The misconfigured startup probe port is consistent with the unhealthy revision. [Not Proven] The capture does not include the Bicep deployment operation needed to determine whether it timed out, completed, or was merely delayed.
 
