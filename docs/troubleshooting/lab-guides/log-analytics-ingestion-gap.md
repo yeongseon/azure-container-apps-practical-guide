@@ -115,7 +115,7 @@ The preserved run generated traffic at `2026-05-01T05:13:09Z`, executed a Log An
 
 ## 9. Analysis
 
-**[Documented]** Microsoft Learn defines `TimeGenerated` as record creation time, `_TimeReceived` as receipt at the Azure Monitor ingestion point, and `ingestion_time()` as the approximate time the record was stored and ready for query. **[Inferred]** The retained query proves eventual visibility by `05:17:58Z`, but it cannot calculate ingestion latency because it did not preserve `ingestion_time()` or `_TimeReceived`. Query execution time is only an observation time and does not identify when ingestion completed.
+Microsoft Learn defines `TimeGenerated` as record creation time, `_TimeReceived` as receipt at the Azure Monitor ingestion point, and `ingestion_time()` as the approximate time the record was stored and ready for query. **[Inferred]** The retained query proves eventual visibility by `05:17:58Z`, but it cannot calculate ingestion latency because it did not preserve `ingestion_time()` or `_TimeReceived`. Query execution time is only an observation time and does not identify when ingestion completed.
 
 ## 10. Conclusion
 
@@ -173,7 +173,7 @@ ContainerAppConsoleLogs_CL
 | order by TimeGenerated desc
 ```
 
-**[Documented]** `ingestion_time()` is the approximate query-ready time and should not be used to order overlapping ingestion operations. **[Not Proven]** This prospective query was not run for the preserved 2026-05-01 observation and supplies no replacement historical result.
+Microsoft Learn states that `ingestion_time()` is the approximate query-ready time and should not be used to order overlapping ingestion operations. **[Not Proven]** This prospective query was not run for the preserved 2026-05-01 observation and supplies no replacement historical result.
 
 ## 14. Prevention
 
