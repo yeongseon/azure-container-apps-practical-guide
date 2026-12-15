@@ -37,7 +37,7 @@ validation:
 ---
 # Dapr Pub/Sub Failure Lab
 
-Reproduce a message-flow failure by breaking the Dapr pub/sub component or its scopes, then restore end-to-end publish and subscribe behavior.
+Inspect preserved Dapr pub/sub component and endpoint observations, then define the controlled probes needed to test the component hypothesis and any recovery claim.
 
 ## Lab Metadata
 
@@ -76,10 +76,10 @@ flowchart TD
     FIX -->|Replay test message| PUBLISHER
 ```
 
-*Figure: The lab keeps component scope and broker transport distinct, then replays one test message after correcting the verified component fault.*
+*Figure: The lab keeps component scope and broker transport distinct, then replays one test message after correcting the suspected component fault.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/dapr-pubsub-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/dapr-pubsub-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -123,9 +123,9 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- Before-and-after pub/sub component YAML.
-- Publisher-side and subscriber-side timestamps for the test message.
-- Scope evidence showing that both apps were included after remediation.
+- Expected evidence: before-and-after pub/sub component YAML.
+- Expected evidence: publisher-side and subscriber-side timestamps for the test message.
+- Expected evidence: scope evidence showing that both apps were included after remediation.
 
 ## 9. Analysis
 
@@ -141,9 +141,9 @@ A discriminating control would query `/dapr/subscribe` before removal, after rem
 
 ## 12. Evidence
 
-- Before-and-after pub/sub component YAML.
-- Publisher-side and subscriber-side timestamps for the test message.
-- Scope evidence showing that both apps were included after remediation.
+- Expected evidence: before-and-after pub/sub component YAML.
+- Expected evidence: publisher-side and subscriber-side timestamps for the test message.
+- Expected evidence: scope evidence showing that both apps were included after remediation.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -188,7 +188,7 @@ Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5, Dapr 1.16.4-msft.6.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+**Proposed remediation:** remove or correct the suspected component configuration described in the Runbook section, then use the same endpoint and message probes to determine whether the original symptom clears. The retained run does not demonstrate that recovery.
 
 ## 14. Prevention
 

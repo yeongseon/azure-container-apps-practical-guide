@@ -37,7 +37,7 @@ validation:
 ---
 # Dapr State Store Failure Lab
 
-Break state access by using a scopes mismatch or bad component metadata, then validate recovery by correcting the Dapr component definition.
+Inspect the preserved state-store component and sidecar failure observations, then define the controlled health and state-operation probes needed to test recovery.
 
 ## Lab Metadata
 
@@ -60,7 +60,7 @@ flowchart TD
     STORE[Backing state service]
     FAULT[Invalid metadata, secret,<br/>endpoint, or app-ID scope]
     EVIDENCE[Capture component YAML<br/>and sidecar initialization logs]
-    FIX[Correct the verified component fault]
+    FIX[Correct the suspected component fault]
     RETEST[Repeat the same state read and write]
 
     APP ==>|State API request| SIDECAR
@@ -78,7 +78,7 @@ flowchart TD
 *Figure: The controlled loop separates the app-to-sidecar API from component loading and backend connectivity before repeating the same state operation.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/dapr-state-store-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/dapr-state-store-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -122,9 +122,9 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- Before-and-after component YAML.
-- App logs showing the failing and succeeding state operation.
-- Scope evidence showing whether the app was allowed to load the component.
+- Expected evidence: before-and-after component YAML.
+- Expected evidence: app logs showing the failing and succeeding state operation.
+- Expected evidence: scope evidence showing whether the app was allowed to load the component.
 
 ## 9. Analysis
 
@@ -140,9 +140,9 @@ A discriminating control would preserve the same sidecar-health and state-operat
 
 ## 12. Evidence
 
-- Before-and-after component YAML.
-- App logs showing the failing and succeeding state operation.
-- Scope evidence showing whether the app was allowed to load the component.
+- Expected evidence: before-and-after component YAML.
+- Expected evidence: app logs showing the failing and succeeding state operation.
+- Expected evidence: scope evidence showing whether the app was allowed to load the component.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -195,7 +195,7 @@ Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5, Dapr 1.16.4-msft.6.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+**Proposed remediation:** remove or correct the state-store component configuration described in the Runbook section, then repeat the same sidecar-health and state-operation probes. The retained run confirms removal but does not demonstrate recovery.
 
 ## 14. Prevention
 
