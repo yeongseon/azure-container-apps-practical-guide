@@ -21,7 +21,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
     notes: 'InvalidCustomHostNameValidation: asuid TXT record required with domain verification ID'
@@ -121,7 +121,7 @@ No falsification run is preserved. A discriminating control would keep the app, 
 - [Observed] A separate CLI query returned that same verification ID.
 - [Not Proven] No retained artifact shows a healthy binding, DNS restoration, certificate issuance or renewal, or symptom recurrence after a controlled reversal.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 ```text
 # Attempt to add custom hostname without DNS TXT record

@@ -21,7 +21,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
     notes: "DNS zone without VNet link (empty link list); VNet link created → LinkState=Completed"
@@ -121,7 +121,7 @@ No falsification run is preserved. A discriminating control would query the same
 - [Observed] The newly created link reached `Completed` and `Succeeded` states.
 - [Not Proven] No retained lookup or request result demonstrates the claimed DNS failure, `connection refused`, container-pull failure, or post-link recovery.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 ```text
 # Private DNS zone without VNet link (failure condition)
