@@ -21,10 +21,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: acaAffinity cookie present/absent confirmed with sticky/none toggle
+    notes: acaAffinity cookie observed present after sticky and absent after none
   core_claims:
     - claim: Container Apps supports sticky or none affinity modes for session affinity.
       source: https://learn.microsoft.com/en-us/azure/container-apps/sticky-sessions
@@ -121,7 +121,7 @@ No falsification run is preserved. A discriminating control would use one cookie
 - [Observed] After affinity returned to `none`, a subsequent response omitted the cookie.
 - [Not Proven] No preserved request series shows cross-replica routing, session-state loss, continuity after the change, or recurrence after reversal.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 [Observed] App deployed with `minReplicas=3`. `az containerapp ingress show` confirmed
 `stickySessions: null` by default (affinity disabled).
@@ -141,7 +141,7 @@ No falsification run is preserved. A discriminating control would use one cookie
 send this cookie will be load-balanced across all replicas, potentially breaking session state
 stored in-process.
 
-Environment: `rg-aca-lab-test4` / `cae-lab-test4`, `koreacentral`, Consumption plan. App: `ca-session-affinity` (3 replicas), external ingress.
+Environment: `rg-aca-lab-test4` / `cae-lab-test4`, `koreacentral`, Consumption plan. App: `ca-session-affinity` (configured with minReplicas=3; running replica inventory not retained), external ingress.
 
 ## 13. Solution
 

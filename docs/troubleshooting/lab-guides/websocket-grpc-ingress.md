@@ -21,10 +21,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: "transport Http(broken)→Auto(WS fix)→Http2(gRPC) toggled and verified via ingress show"
+    notes: ingress transport values observed as Http→Auto→Http2 via ingress show; WebSocket and gRPC outcomes not tested
   core_claims:
     - claim: Container Apps supports `http2` transport for gRPC workloads.
       source: https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview
@@ -121,7 +121,7 @@ No falsification run is preserved. For WebSocket, repeat one captured handshake 
 - [Not Proven] No protocol request or reconnect artifact demonstrates failure, recovery, or recurrence in those states.
 - [Not Proven] No retained replica or cookie evidence supports the page's sticky-session scenario.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 ```text
 # Default transport
