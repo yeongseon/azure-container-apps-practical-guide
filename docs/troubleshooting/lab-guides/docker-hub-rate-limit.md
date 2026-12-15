@@ -142,7 +142,7 @@ The HTTP headers show that an anonymous Docker Hub quota applied to the request 
 - [Observed] The app deployed successfully from Docker Hub in the retained run.
 - [Not Proven] The capture contains no exhausted quota, Container Apps pull failure, authenticated configuration, or post-change recovery.
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only observations; no Portal captures yet)
 
 ```text
 # Rate limit headers from Docker Hub (anonymous pull)
@@ -176,7 +176,7 @@ When escalating or handing off, preserve the exhausted-quota response, failing r
 
 ## Expected Evidence
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only observations; no Portal captures yet)
 
 **Environment:** `rg-aca-lab-test6` / `cae-lab6`, `koreacentral`, Consumption plan.
 **App:** `ca-dockerhub-rate`, image: `alpine:latest` from Docker Hub.

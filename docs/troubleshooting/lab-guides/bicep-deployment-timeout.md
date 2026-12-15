@@ -124,7 +124,7 @@ The preserved run records an unhealthy app configured with startup probe port 99
 - [Inferred] The wrong probe port plausibly explains the failing app's state.
 - [Not Proven] A Bicep timeout, a same-app recovery, and a probe-only causal control are not present in the retained capture.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 **Environment:** `rg-aca-lab-test6` / `cae-lab6`, `koreacentral`, Consumption plan.
 **App:** `ca-bicep-timeout` (startup probe port 9999, app listens on 80).
