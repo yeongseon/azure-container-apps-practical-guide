@@ -115,7 +115,7 @@ Asset groups are path-based claims, not visual verification. Wildcard `paths` en
 | fences_without_frontmatter_entry | 2 |
 | frontmatter_duplicate_ids | 0 |
 | frontmatter_entries_without_fence | 16 |
-| frontmatter_unparseable | 1 |
+| frontmatter_unparseable | 0 |
 | id_reused_on_other_pages | 18 |
 | missing_id_comment | 1 |
 | unclassified_assets | 0 |
