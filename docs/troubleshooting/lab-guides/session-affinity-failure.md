@@ -55,7 +55,7 @@ Inspect preserved sticky-session configuration and cookie observations, and iden
 | Category | Networking Advanced |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/session-affinity-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/session-affinity-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -99,7 +99,7 @@ Record ingress affinity, revision mode, replica count, cookie exchange, replica 
 
 ## 8. Measurement
 
-- [Observed] On 2026-05-01, the app had three replicas, ingress reported no sticky-session configuration, and enabling affinity changed the ingress field to `sticky` and produced an `acaAffinity` response cookie.
+- [Observed] On 2026-05-01, the app was configured with `minReplicas=3`, ingress reported no sticky-session configuration, and enabling affinity changed the ingress field to `sticky` and produced an `acaAffinity` response cookie.
 - [Observed] After affinity was set to `none`, a subsequent response did not include that cookie.
 - [Not Proven] The retained evidence does not include replica identities across repeated requests, a session-state failure, or restored application continuity.
 

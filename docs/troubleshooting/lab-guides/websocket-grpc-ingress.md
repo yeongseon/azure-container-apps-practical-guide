@@ -55,7 +55,7 @@ Inspect preserved ingress transport changes for a streaming test app, and separa
 | Category | Networking Advanced |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/websocket-grpc-ingress/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/websocket-grpc-ingress/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -143,8 +143,8 @@ az containerapp ingress update ... --transport Http2
 | `az containerapp ingress show ...` | Reads ingress configuration such as exposure, target port, transport, and affinity. |
 
 - `[Observed]` Default `transport: Http` confirmed via `az containerapp ingress show`.
-- `[Observed]` `transport: Auto` confirmed after update (WebSocket fix path).
-- `[Observed]` `transport: Http2` confirmed after update (gRPC fix path).
+- `[Observed]` `transport: Auto` confirmed after update (candidate WebSocket configuration).
+- `[Observed]` `transport: Http2` confirmed after update (candidate gRPC configuration).
 - `[Not Proven]` This run did not exercise a WebSocket handshake or gRPC call, so it cannot show that `Http` caused a connection failure or that either update restored the protocol path. Microsoft Learn documents support for both protocols over HTTP ingress and the available transport modes.
 
 ## 13. Solution
