@@ -67,7 +67,7 @@ Microsoft Learn does not promise a particular intra-revision load-balancing algo
 
 ## 1. Question
 
-Does replica load imbalance reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does the preserved run demonstrate per-replica load imbalance, or only the documented session-affinity configuration and cookie behavior?
 
 ## 2. Setup
 
@@ -81,11 +81,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+[Documented] Session affinity uses a cookie to route requests from a client to the same replica. [Inferred] Enabling it can concentrate one client's sustained traffic. The preserved run must include per-replica request or utilization measurements to demonstrate actual load imbalance.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+With affinity enabled, responses should set an `acaAffinity` cookie; with affinity disabled, that cookie should disappear. If affinity causes the claimed imbalance, identical multi-request samples should also show a more concentrated per-replica distribution while it is enabled.
 
 ## 5. Experiment
 
@@ -107,29 +107,29 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- [Observed] Console output or session markers show repeated routing to the same replica during the first run.
-- [Measured] Latency variance narrows or hot-replica symptoms reduce after lowering concurrency or removing the concentration factor.
-- [Correlated] Replica lifecycle events show that new replicas existed but did not immediately absorb equivalent traffic.
-- [Inferred] If traffic distribution becomes fairer after the ingress or scale change, replica imbalance was a configuration effect rather than a platform outage.
+- [Not Proven] No retained console sequence or session-marker sample shows repeated routing to the same replica.
+- [Not Proven] No retained latency or per-replica utilization measurements show that variance narrowed after affinity was disabled.
+- [Not Proven] The retained evidence confirms three replicas existed but does not measure whether each absorbed equivalent traffic.
+- [Inferred] A fairer distribution in a controlled repeat would support affinity as a contributor, but would not by itself exclude every platform or client-side factor.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] The retained output shows three replicas, `affinity: sticky`, an `acaAffinity` response cookie, and no cookie after affinity was set to `none`. [Not Proven] It preserves no sequence of replica identifiers, request counts, latency distribution, or per-replica resource measurements. Therefore it verifies the configuration transition but does not demonstrate load imbalance or isolate affinity as its cause.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+The causal outcome is **inconclusive**. The session-affinity mechanism and cookie transition are observed and align with Microsoft Learn, but the original load-imbalance claim is not measured in the preserved evidence. Disabling affinity cannot be described as restoring balanced traffic from this run alone.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating control would send the same request sequence from the same client population to a stable three-replica revision with affinity alternately enabled and disabled, recording a replica identifier and per-replica request/utilization counts over repeated trials. The affinity-causation claim would be falsified if concentration did not materially track the affinity state. The retained cookie-only comparison does not perform this test.
 
 ## 12. Evidence
 
-- [Observed] Console output or session markers show repeated routing to the same replica during the first run.
-- [Measured] Latency variance narrows or hot-replica symptoms reduce after lowering concurrency or removing the concentration factor.
-- [Correlated] Replica lifecycle events show that new replicas existed but did not immediately absorb equivalent traffic.
-- [Inferred] If traffic distribution becomes fairer after the ingress or scale change, replica imbalance was a configuration effect rather than a platform outage.
+- [Not Proven] No retained console sequence or session-marker sample shows repeated routing to the same replica.
+- [Not Proven] No retained latency or hot-replica measurement shows improvement after affinity was disabled.
+- [Not Proven] The retained evidence confirms three replicas existed but does not measure whether each absorbed equivalent traffic.
+- [Inferred] A controlled distribution change could identify affinity as a contributor; this run did not capture that distribution.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -157,7 +157,7 @@ az containerapp ingress sticky-sessions set \
 
 # No set-cookie header after fix
 curl -D - https://<container-app-fqdn>/
-→ (no set-cookie header — traffic distributes across all 3 replicas)
+→ (no set-cookie header)
 ```
 
 | Command | Why it is used |
@@ -166,8 +166,9 @@ curl -D - https://<container-app-fqdn>/
 
 - `[Observed]` 3 replicas confirmed: `az containerapp replica list | length(@)` → 3.
 - `[Observed]` `stickySessions.affinity: sticky`: `acaAffinity="b516773606a5761b"` cookie set in response headers.
-- `[Observed]` After `affinity: none`: no `acaAffinity` cookie; traffic distributes across all replicas.
-- `[Inferred]` Sticky session cookie pins all requests from a client to one replica, causing load imbalance under sustained traffic.
+- `[Observed]` After `affinity: none`: no `acaAffinity` cookie was retained in the response sample.
+- `[Documented]` Session affinity routes requests from a client to the same available replica; with affinity disabled, ingress distributes requests more evenly.
+- `[Not Proven]` This evidence does not record which replica served each request, so it does not show that all three replicas received traffic or that affinity caused measurable imbalance in this run.
 
 Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5, 3 replicas.
 
@@ -181,11 +182,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Replica Load Imbalance is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+This run reproduces session-affinity cookie behavior, not replica load imbalance. Diagnose imbalance with per-replica request and utilization evidence before changing affinity or concurrency, and compare the same traffic pattern afterward.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve affinity state, client/cookie behavior, replica identifiers, per-replica request counts, latency, and utilization for the same interval. Do not infer balanced routing from the absence of the cookie alone.
 
 ## Clean Up
 
@@ -228,5 +229,6 @@ az containerapp update \
 ## Sources
 
 - [Ingress in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview)
+- [Session affinity in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/sticky-sessions)
 - [Scaling in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
 - [Traffic splitting in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/traffic-splitting)

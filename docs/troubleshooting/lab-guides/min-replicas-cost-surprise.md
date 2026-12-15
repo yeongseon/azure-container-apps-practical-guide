@@ -60,7 +60,7 @@ validation:
 
 ## 1. Question
 
-Does min replicas cost surprise reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+What replica floor is observed with `minReplicas=5` and after lowering it, and what cost conclusion can the preserved CLI evidence support without billing-meter data?
 
 ## 2. Setup
 
@@ -74,11 +74,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+[Inferred] A configured minimum of five keeps at least five replicas running while the revision is idle; lowering the minimum permits fewer replicas. Microsoft Learn documents that running replicas can incur consumption charges, but this lab did not capture billed usage.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+If the minimum is the controlling setting in this run, the idle replica count will match the configured floor and will fall after the floor is lowered. A billing export or cost-analysis record would be required to measure the resulting charge.
 
 ## 5. Experiment
 
@@ -102,29 +102,29 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
-| `az containerapp show --query "properties.template.scale"` | [Observed] The app clearly switches between `minReplicas=1` and `minReplicas=0`. |
-| `az monitor metrics list --metric Replicas` | [Measured] The average replica count remains above zero in the first phase and drops toward zero in the second phase. |
-| `az containerapp revision list` | [Correlated] The active revision no longer needs to hold a warm replica after the `minReplicas=0` phase. |
+| `az containerapp show --query "properties.template.scale"` | [Observed] Preserved output records `minReplicas` values of 5, 0, and later 1 across the documented runs. |
+| `az containerapp replica list` | [Observed] The retained observations record five idle replicas at a minimum of 5 and zero after a minimum of 0. |
+| Billing meters or invoice | [Not Proven] No billed-usage record was preserved, so an actual cost difference was not measured. |
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] The preserved CLI observations show five running replicas with `minReplicas=5`, then zero replicas after `minReplicas=0` and an idle period. [Inferred] The minimum-replica setting explains the replica-floor change in this before-and-after run and is consistent with the documented scaling behavior. [Not Proven] No billing meter, invoice, or controlled repeat was preserved, so the lab does not measure an actual cost increase or isolate the setting from every time-varying factor.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+The replica-floor portion of the hypothesis is supported for this run: the configured values and observed idle replica counts changed together as documented. The cost-surprise claim remains **inconclusive** because the preserved evidence contains a price calculation, not measured billing data. Microsoft Learn documents that Consumption replicas can incur active or reduced idle charges depending on replica state; it does not establish the lab's calculated monthly amount as an observed charge.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating control would repeat equal-length idle windows on the same revision with `minReplicas=5` and `minReplicas=0`, record replica metrics and the applicable billing meters for both windows, and repeat the sequence. The cost claim would be falsified if comparable billing data showed no attributable usage difference after accounting for free grants, replica state, and other resources. The existing one-way before-and-after observations do not perform that control.
 
 ## 12. Evidence
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
-| `az containerapp show --query "properties.template.scale"` | [Observed] The app clearly switches between `minReplicas=1` and `minReplicas=0`. |
-| `az monitor metrics list --metric Replicas` | [Measured] The average replica count remains above zero in the first phase and drops toward zero in the second phase. |
-| `az containerapp revision list` | [Correlated] The active revision no longer needs to hold a warm replica after the `minReplicas=0` phase. |
+| `az containerapp show --query "properties.template.scale"` | [Observed] Preserved output records `minReplicas` values of 5, 0, and later 1 across the documented runs. |
+| `az containerapp replica list` | [Observed] The retained observations record five idle replicas at a minimum of 5 and zero after a minimum of 0. |
+| Billing meters or invoice | [Not Proven] No billed-usage record was preserved, so an actual cost difference was not measured. |
 
 ### Observed Evidence (Live Azure Test — 2026-04-29 — CLI-only reproduction; no Portal captures yet)
 
@@ -136,9 +136,7 @@ To falsify: revert only the corrective change and confirm the failure re-appears
 [Correlated] `az containerapp replica list` after idle period with `minReplicas=5` showed 5
 running replicas; same command after `minReplicas=0` and idle period showed 0 replicas.
 
-[Inferred] The cost difference between `minReplicas=5` and `minReplicas=0` on the Consumption
-plan is purely the idle compute for 5 permanently-warm replicas — no traffic required to
-accumulate charges.
+[Inferred] The additional running replicas can contribute resource-consumption charges under the documented Consumption billing rules. [Not Proven] The preserved evidence does not show that the difference was purely idle compute or that any charge accumulated in this subscription.
 
 Environment: `koreacentral`, Consumption plan.
 
@@ -152,11 +150,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Min Replicas Cost Surprise is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The preserved run reproduces the configured replica floor, not a billed cost surprise. Treat `minReplicas` as one documented input to cost, then verify actual replica state and billing data before attributing a charge or estimating savings.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the minimum-replica configuration, time-bounded replica metrics, workload activity, plan type, and billing-meter data. Describe the minimum as a plausible contributor until those records correlate it with the charge.
 
 ## Expected Evidence
 
@@ -167,15 +165,15 @@ When escalating or handing off: confirm the trigger condition is present before 
 
 [Observed] With zero traffic, `az containerapp replica list` returned **5 replicas running** — all idle, each consuming 0.5 vCPU / 1 Gi.
 
-[Measured] Idle cost at minReplicas=5: 5 × 0.5 vCPU × $0.000024/vCPU-s × 2,592,000 s/month ≈ **$155.52/month** (vCPU alone, pre-free-tier).
+[Inferred] A simple active-rate calculation in the original exercise estimated 5 × 0.5 vCPU × $0.000024/vCPU-s × 2,592,000 s/month ≈ **$155.52/month** (vCPU alone, pre-free-tier). This is not a measured bill and does not account for the documented reduced idle rate, free grants, memory, or the replica's actual billed state.
 
 [Observed] After fix: `az containerapp show --query "properties.template.scale.minReplicas"` returned `1` — setting applied immediately.
 
 [Observed] Post-fix scale verified: `az containerapp show --query "properties.template.scale"` returned `{"minReplicas": 1, "maxReplicas": 10}`.
 
-[Inferred] Idle replicas run continuously regardless of traffic. Consumption plan charges per vCPU-second and memory-GiB-second for active replicas. minReplicas=5 with no traffic wastes 4 replicas worth of compute 24/7. Setting minReplicas=0 eliminates idle cost entirely but introduces cold start latency.
+[Documented] Consumption billing uses allocated vCPU-seconds and GiB-seconds, with reduced idle rates only when all documented idle conditions are met; a revision at zero replicas incurs no resource-consumption charge. [Inferred] Lowering this app's minimum can reduce running-replica usage. [Not Proven] This run did not establish the exact savings, that four replicas were continuously billable for a month, or the cold-start impact.
 
-**Fix:** Set `--min-replicas 1` for user-facing apps to balance cost and cold start. Set `--min-replicas 0` only for background jobs where latency is acceptable.
+**Configuration choice:** Select the minimum replica count from the workload's availability, latency, and cost requirements. Verify the resulting behavior and billed usage rather than treating `1` as a universal user-facing default or `0` as appropriate only for background jobs.
 
 ## Clean Up
 
