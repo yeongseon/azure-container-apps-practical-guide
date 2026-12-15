@@ -10,7 +10,7 @@ content_sources:
 content_validation:
   status: verified
   last_reviewed: 2026-09-11
-  reviewer: ai-agent
+  reviewer: agent
   core_claims:
     - claim: Azure Container Apps lets you define environment variables for containers.
       source: https://learn.microsoft.com/en-us/azure/container-apps/environment-variables
@@ -92,7 +92,7 @@ APP_NAME="ca-myapp"
 az containerapp show \
   --name "$APP_NAME" \
   --resource-group "$RG" \
-  --query "properties.template.containers[0].env"
+  --query "properties.template.containers[].{container:name, env:env[].{name:name, secretRef:secretRef}}"
 
 az containerapp exec \
   --name "$APP_NAME" \
@@ -109,8 +109,11 @@ env | sort
 | `az containerapp exec` | Starts an interactive shell in a running replica for runtime environment inspection. |
 | `--name` | Selects the Container App being compared at configuration and runtime. |
 | `--resource-group` | Selects the resource group containing that app. |
-| `--query` | Makes `az containerapp show` extract only the first container's environment-variable array. |
+| `--query` | Projects each container's name plus each env entry's `name` and `secretRef` across every container, never `value`; `secretRef` is `null` for a literal-value entry and the secret's name for a secret-backed entry. To inspect an actual value, run `az containerapp exec` and `env` inside the replica as shown next. |
 | `--command` | Makes `az containerapp exec` start `/bin/bash` so `env` can be run inside the container. |
+
+!!! warning "Handling value-bearing output locally"
+    `env | sort` inside the replica (next step) prints real environment values, including any that are secrets. Run it only in a local terminal, never paste the output into a ticket, chat, or shared document, and close the session afterward.
 
 Observed output pattern from a healthy replica:
 
