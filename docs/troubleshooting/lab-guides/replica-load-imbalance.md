@@ -89,7 +89,7 @@ With affinity enabled, responses should set an `acaAffinity` cookie; with affini
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Preserve the recorded affinity settings and response headers; a controlled repeat would additionally record replica identifiers and per-replica request and utilization counts.
 
 ## 6. Execution
 
@@ -100,7 +100,7 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record affinity state, cookie headers, replica identifiers, request counts, latency, and per-replica utilization for comparable traffic samples.
 
 ## 8. Measurement
 
