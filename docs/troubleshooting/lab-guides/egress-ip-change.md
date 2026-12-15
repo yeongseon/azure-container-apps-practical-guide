@@ -21,10 +21,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: outbound IP 20.196.243.56 confirmed via ifconfig.me job; differs from inbound staticIp 20.249.149.1
+    notes: one outbound IP observed via ifconfig.me job; differs from the retained inbound staticIp observation of 4.230.66.105
   core_claims:
     - claim: NAT Gateway egress is supported for workload profiles environments.
       source: https://learn.microsoft.com/en-us/azure/container-apps/networking
@@ -121,7 +121,7 @@ A discriminating run would measure the same external endpoint immediately before
 - [Inferred] The inbound address alone is insufficient to identify the source address observed by that external endpoint.
 - [Not Proven] No retained artifact shows environment recreation, post-cutover drift, an allow-list rejection, or recovery caused by an allow-list correction.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 ```text
 # Environment inbound static IP

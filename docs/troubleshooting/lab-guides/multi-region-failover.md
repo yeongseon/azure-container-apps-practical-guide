@@ -15,10 +15,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: primary ingress disabled → HTTP 404; secondary HTTP 200 (failover); primary restored → HTTP 200
+    notes: direct primary HTTP changed to 404 after ingress disablement; direct secondary remained HTTP 200; direct primary returned HTTP 200 after ingress was re-enabled
   core_claims:
     - claim: Container Apps reliability guidance recommends planning for regional resilience when business requirements demand it.
       source: https://learn.microsoft.com/en-us/azure/reliability/reliability-azure-container-apps
@@ -128,7 +128,7 @@ A discriminating failover run would send repeated requests only through the conf
 - [Observed] Secondary readiness during the simulation and primary recovery after ingress restoration.
 - [Not Proven] Front Door configuration, probe state, client traffic shift, failover interval, and failback behavior were not captured.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 ```text
 # Baseline: both regions healthy
