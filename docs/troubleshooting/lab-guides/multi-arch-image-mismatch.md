@@ -16,7 +16,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
     notes: 'ARM64 digest → ContainerAppContainersInvalidCpu: image OS/Arc must be linux/amd64 but found linux/arm64'
@@ -62,7 +62,7 @@ flowchart TD
 The `multi-arch-image-mismatch-lab-flow` diagram connects manifest architecture inspection to the incompatible deployment failure and the healthy outcome after selecting a compatible image variant.
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/multi-arch-image-mismatch/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/multi-arch-image-mismatch/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/multi-arch-image-mismatch/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/multi-arch-image-mismatch/`.
 
 ## 1. Question
 
@@ -84,7 +84,7 @@ An ARM64-only image should be rejected because Azure Container Apps requires a L
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The expected behavior is that the failure symptom appears when the trigger condition is present and that correcting the configuration resolves it within one revision deployment cycle. The retained run does not prove that complete sequence.
 
 ## 5. Experiment
 
@@ -158,7 +158,7 @@ az containerapp create --name ca-arch-lab --resource-group rg-aca-lab-test4 \
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+The proposed remediation is to apply the Runbook change, then verify whether the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
 
 ## 14. Prevention
 
@@ -174,7 +174,7 @@ When escalating or handing off, preserve the exact image digest, manifest platfo
 
 ## Clean Up
 
-Leave the app on the corrected image tag.
+Leave the app on the verified Linux AMD64 image reference.
 
 ```bash
 az containerapp update \
