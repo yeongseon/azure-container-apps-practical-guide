@@ -156,7 +156,7 @@ Primary HTTP (restored): 200
 
 - `[Observed]` Both koreacentral and eastus serving HTTP **200** at baseline.
 - `[Observed]` Primary ingress disabled → HTTP **404**; secondary (eastus) → HTTP **200** (unaffected).
-- `[Observed]` Primary ingress re-enabled → HTTP **200** restored within 15 seconds.
+- `[Observed]` Primary ingress re-enabled → HTTP **200** restored.
 - `[Not Proven]` Automatic client failover — this test simulates the failure condition only. Real automatic failover requires Azure Front Door or Traffic Manager to detect the 404/timeout and route clients to the secondary endpoint.
 - `[Inferred]` Without AFD/Traffic Manager, clients targeting the primary FQDN directly experience a 404 outage; they must be manually pointed to the secondary.
 
