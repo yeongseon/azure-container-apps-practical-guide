@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: ContainerAppDuplicateMountPath confirmed, fixed with /cache
+    notes: ENOSPC observed after the process reported 14,500 MB written; filesystem capacity and recovery were not measured
   core_claims:
     - claim: Azure Container Apps supports `EmptyDir` volumes for temporary storage.
       source: https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts
@@ -55,11 +55,11 @@ validation:
 | Category | Storage and Volumes |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/emptydir-disk-full/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/emptydir-disk-full/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does emptydir disk full reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+What does the retained `ENOSPC` observation establish about this workload's temporary-storage use, and what additional measurement would be required to test the proposed exhaustion explanation?
 
 ## 2. Setup
 
@@ -73,11 +73,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If unbounded scratch output exhausts the replica's available temporary storage, filesystem usage should approach the measured capacity before `ENOSPC`, and bounding that output should prevent the same failure when other inputs remain unchanged.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+The retained workload is expected to report `ENOSPC` after sustained writes. A controlled repeat that measures capacity and changes only scratch-output behavior would be required to test whether bounded writes prevent recurrence.
 
 ## 5. Experiment
 
@@ -101,31 +101,34 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 - [Observed] The active revision contains `storageType: EmptyDir` and a mounted scratch path.
 - [Observed] The workload fails only after enough temporary data is generated.
-- [Correlated] Raising `ephemeralStorage` or reducing scratch output removes the failure under the same reproduction steps.
+- [Not Proven] The retained evidence does not include a recovery run after changing storage allocation, cleanup, or scratch-output behavior.
 - [Inferred] The issue is temporary-storage exhaustion, not Azure Files connectivity or credential failure.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] In the retained 2026-05-01 run, the workload wrote 14,500 MB to `/tmp` before logging `ENOSPC`.
+
+[Inferred] The measured sequence is consistent with temporary-storage exhaustion in this workload. It does not establish a Container Apps capacity limit or isolate unbounded writes as the unique cause because no storage-usage baseline, control, or corrected run is preserved. Microsoft Learn documents that total ephemeral storage depends on replica vCPU allocation; for a 0.5-vCPU replica it currently lists 2 GiB.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Inconclusive] The retained run proves that this process encountered `ENOSPC` after reporting 14,500 MB written. It does not prove why the measured amount differs from the documented allocation, that the `EmptyDir` alone reached its limit, or that any proposed remediation restores service.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] No corrective or revert run is preserved. A discriminating test would first measure filesystem capacity and usage, then repeat the same workload with only one control changed, such as bounded scratch output. If `ENOSPC` persisted at the same usage despite that control, the proposed explanation would be falsified.
 
 ## 12. Evidence
 
 - [Observed] The active revision contains `storageType: EmptyDir` and a mounted scratch path.
-- [Observed] The workload fails only after enough temporary data is generated.
-- [Correlated] Raising `ephemeralStorage` or reducing scratch output removes the failure under the same reproduction steps.
-- [Inferred] The issue is temporary-storage exhaustion, not Azure Files connectivity or credential failure.
+- [Observed] The process reported 14,500 MB written before logging `ENOSPC`.
+- [Not Proven] Filesystem capacity and usage were not measured, so the retained run does not establish which storage scope or allocation was exhausted.
+- [Not Proven] No recovery run tested reduced scratch output, cleanup, or any storage-related configuration change.
+- [Inconclusive] The retained evidence does not establish a unique cause or a verified remedy.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Bound temporary writes, rotate or remove scratch files, and verify filesystem usage before and after the change. The repository does not preserve a run proving that an `ephemeralStorage` change resolved this scenario.
 
 ## 14. Prevention
 
@@ -133,11 +136,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Emptydir Disk Full is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+[Observed] This workload logged `ENOSPC` after reporting 14,500 MB written. Treat the cause and remediation as inconclusive until filesystem capacity, competing storage use, and a controlled recovery run are captured.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, report the measured write total and `ENOSPC` separately from any capacity-limit inference. Collect filesystem usage, replica resources, and logs from the failing revision, and state that this retained evidence has no corrected or revert run.
 
 ## Expected Evidence
 
@@ -159,6 +162,9 @@ Log_s: "DISK_FULL at 14500MB: [Errno 28] No space left on device"
 [Inferred] Consumption plan ephemeral storage limit is ~14–15 GB per replica. Writing unbounded temp files exhausts this silently until `ENOSPC`. The process does not crash immediately — it depends on error handling in application code.
 
 **Fix:** Add ephemeral storage limits to the container spec (`--ephemeral-storage`) and implement log rotation / temp file cleanup in application code.
+
+!!! note "Editorial correction"
+    The historical block above is preserved as recorded, but its capacity and remedy statements are not verified. The retained run observed `ENOSPC` after the process reported 14,500 MB written; it did not measure filesystem capacity or a recovery. Current Microsoft Learn documentation lists 2 GiB of total ephemeral storage for a replica allocated 0.5 vCPU, so the retained `~14-15 GB per replica` interpretation is unsupported, and neither the claimed `--ephemeral-storage` remedy nor cleanup was tested in this run.
 
 ## Clean Up
 
