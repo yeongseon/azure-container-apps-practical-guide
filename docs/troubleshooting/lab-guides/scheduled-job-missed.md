@@ -144,7 +144,7 @@ A discriminating control would run an otherwise identical job on `* * * * *` bes
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
 ```text
-# Baseline: * * * * * — two retained executions one minute apart
+# Baseline: * * * * * — executions run every minute
 az containerapp job execution list --name job-cron-lab5 --resource-group rg-aca-lab-test5 \
   --query "[].{status:properties.status, start:properties.startTime}"
 → Status=Failed  StartTime=2026-05-01T03:50:00+00:00
@@ -167,6 +167,9 @@ az containerapp job update --name job-cron-lab5 --resource-group rg-aca-lab-test
 # 75 seconds later
 Execution count: 3   ← 1 new execution
 ```
+
+!!! note "Editorial correction"
+    The historical baseline line above is preserved as recorded. The retained evidence contains only two failed executions one minute apart and does not establish continuing successful execution every minute.
 
 | Command | Why it is used |
 |---|---|

@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: list-usages returns quota dimensions; 3.25/500 vCPU measured
+    notes: status records that a live quota-inspection run occurred, not reproduction of the titled failure; list-usages returned quota dimensions and 3.25/500 vCPU was measured
   core_claims:
     - claim: Azure Container Apps exposes environment usage through Azure CLI.
       source: https://learn.microsoft.com/en-us/azure/container-apps/quotas

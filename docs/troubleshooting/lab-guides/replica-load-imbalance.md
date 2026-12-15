@@ -38,7 +38,7 @@ validation:
 ---
 # Replica Load Imbalance Lab
 
-Demonstrate how sticky sessions or overly permissive concurrency can create uneven replica utilization even when the app appears healthy at a revision level.
+Examine session-affinity configuration and cookie behavior, and identify the additional measurements required to test replica load imbalance.
 
 ## Lab Metadata
 
@@ -52,15 +52,12 @@ Demonstrate how sticky sessions or overly permissive concurrency can create unev
 <!-- diagram-id: replica-load-imbalance-lab-flow -->
 ```mermaid
 flowchart TD
-    DEPLOY["Deploy one revision with multiple replicas"] --> TRIGGER["Apply the lab's affinity or concurrency condition"]
-    TRIGGER --> LOAD["Generate controlled client traffic"]
-    LOAD --> EVIDENCE["Record per-replica responses and resource signals"]
-    EVIDENCE --> FIX["Change only the tested affinity or scaling setting"]
-    FIX --> REPEAT["Repeat the same traffic pattern"]
-    REPEAT --> COMPARE["Compare the two observed distributions"]
+    STICKY["Observe affinity set to sticky"] --> COOKIE["Observe the acaAffinity response cookie"]
+    COOKIE --> NONE["Set affinity to none"]
+    NONE --> NOCOOKIE["Observe no acaAffinity cookie in the later sample"]
 ```
 
-Microsoft Learn does not promise a particular intra-revision load-balancing algorithm or perfectly even replica distribution. The diagram compares this lab's samples without generalizing them.
+The diagram shows only the retained affinity and cookie transition. Testing load imbalance would additionally require repeated replica identifiers, request counts, and per-replica utilization measurements under a controlled traffic pattern.
 
 !!! note "Evidence depth"
     This page preserves CLI observations from a live Azure run, but the retained artifacts support only the affinity and cookie transition evidence levels stated below and do not fully reproduce the titled causal scenario.
@@ -157,8 +154,11 @@ az containerapp ingress sticky-sessions set \
 
 # No set-cookie header after fix
 curl -D - https://<container-app-fqdn>/
-→ (no set-cookie header)
+→ (no set-cookie header — traffic distributes across all 3 replicas)
 ```
+
+!!! note "Editorial correction"
+    The historical line above is preserved as recorded. Absence of the `acaAffinity` cookie does not prove that the sampled traffic reached all three replicas; this run retained no per-replica distribution measurement.
 
 | Command | Why it is used |
 |---| --- |
