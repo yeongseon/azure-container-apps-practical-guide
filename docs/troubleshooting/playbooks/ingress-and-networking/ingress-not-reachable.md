@@ -11,7 +11,7 @@ content_sources:
 content_validation:
   status: verified
   last_reviewed: 2026-09-11
-  reviewer: ai-agent
+  reviewer: agent
   core_claims:
     - claim: Ingress must be enabled on a container app before it can accept HTTP or TCP traffic.
       source: https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview
@@ -311,7 +311,7 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" \
 
 # Check app's actual listening port (from container config or Dockerfile)
 az containerapp show --name "$APP_NAME" --resource-group "$RG" \
-  --query "properties.template.containers[0].env[?name=='PORT' || name=='CONTAINER_APP_PORT']" \
+  --query "properties.template.containers[].{container:name, env:env[?name=='PORT' || name=='CONTAINER_APP_PORT'].{name:name, value:value}}" \
   --output table
 ```
 
@@ -320,7 +320,7 @@ az containerapp show --name "$APP_NAME" --resource-group "$RG" \
 | `az containerapp show` | Retrieves the configured ingress target port for comparison with the port where the container actually listens. |
 | `--name` (`az containerapp show`) | Checks `$APP_NAME`, whose declared listener must match ingress `targetPort`. |
 | `--resource-group` (`az containerapp show`) | Reads both port-related queries from the app in `$RG`. |
-| `--query` (`az containerapp show`) | Places ingress target port beside declared container ports so a listener mismatch is apparent without scanning the full template. |
+| `--query` (`az containerapp show`) | Places ingress target port beside declared container ports (across every container) so a listener mismatch is apparent without scanning the full template; projects only `name` and `value` for the `PORT`/`CONTAINER_APP_PORT` names, which never hold secrets. |
 | `--output` (`az containerapp show`) | Emits the scalar target port and the matching environment-variable rows in forms suited to direct comparison. |
 
 

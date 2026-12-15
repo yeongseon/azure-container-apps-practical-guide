@@ -374,22 +374,27 @@ az containerapp create --resource-group "$RG" --name "$APP_NAME" --environment "
 ### Step 5: Validate configuration
 
 ```bash
-az containerapp show --resource-group "$RG" --name "$APP_NAME" --query "{state:properties.provisioningState,fqdn:properties.configuration.ingress.fqdn,env:properties.template.containers[0].env}"
+az containerapp show --resource-group "$RG" --name "$APP_NAME" --query "{state:properties.provisioningState,fqdn:properties.configuration.ingress.fqdn,containers:properties.template.containers[].{container:name,env:env[].{name:name,secretRef:secretRef}}}"
 ```
 
 | Command | Why it is used |
 |---|---|
-| `az containerapp show --resource-group ...` | Reads the Container App configuration so the documented setting can be verified. |
+| `az containerapp show --resource-group ...` | Reads the Container App configuration so the documented setting can be verified. The `env` projection reports each container's variable names and `secretRef` only, never the literal `value`, so the output is safe to paste into a ticket or chat. |
 
 ???+ example "Expected output"
     ```json
     {
       "state": "Succeeded",
       "fqdn": "<container-app-fqdn>",
-      "env": [
+      "containers": [
         {
-          "name": "NODE_ENV",
-          "value": "production"
+          "container": "ca-express-demo",
+          "env": [
+            {
+              "name": "NODE_ENV",
+              "secretRef": null
+            }
+          ]
         }
       ]
     }
