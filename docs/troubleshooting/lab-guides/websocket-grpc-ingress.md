@@ -21,10 +21,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: "transport Http(broken)→Auto(WS fix)→Http2(gRPC) toggled and verified via ingress show"
+    notes: ingress transport values observed as Http→Auto→Http2 via ingress show; WebSocket and gRPC outcomes not tested
   core_claims:
     - claim: Container Apps supports `http2` transport for gRPC workloads.
       source: https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview
@@ -43,7 +43,7 @@ validation:
 ---
 # WebSocket and gRPC Ingress Lab
 
-Use one stateful streaming test app to reproduce both protocol and reconnect problems: first with conservative ingress defaults, then with explicit `http2` transport and sticky sessions enabled.
+Inspect preserved ingress transport changes for a streaming test app, and separate those configuration observations from unpreserved WebSocket, gRPC, and reconnect outcomes.
 
 ## Lab Metadata
 
@@ -55,11 +55,11 @@ Use one stateful streaming test app to reproduce both protocol and reconnect pro
 | Category | Networking Advanced |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/websocket-grpc-ingress/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/websocket-grpc-ingress/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does websocket grpc ingress reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Do the preserved ingress transport changes demonstrate WebSocket or gRPC request failure under `Http` and recovery under `Auto` or `Http2`?
 
 ## 2. Setup
 
@@ -73,18 +73,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If transport selection causes the protocol symptom, the same protocol-specific request should fail with the mismatched transport and succeed after only the transport is corrected. WebSocket and gRPC must be evaluated separately.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+Ingress inspection should show each configured transport value. A causal result additionally requires the same WebSocket handshake or gRPC call before and after each transport change.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+For each protocol, capture one identical request under the baseline transport, the candidate correction, and the baseline again. The preserved run contains transport configuration output but no protocol-specific request results.
 
 ## 6. Execution
 
@@ -95,33 +95,33 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record transport state and the same WebSocket handshake or gRPC call result for each state; record cookie and replica identity separately for reconnect testing. The preserved evidence records only transport state.
 
 ## 8. Measurement
 
-- [Observed] Initial ingress output lacks the desired `http2` and/or sticky-session settings.
-- [Observed] Two replicas are active during the failing reconnect test.
-- [Inferred] When the path stabilizes after ingress correction, the root cause is ingress configuration rather than general app reachability.
+- [Observed] On 2026-04-29, ingress reported `Http`, then `Auto`, then `Http2` after configuration updates.
+- [Not Proven] The retained evidence does not include a WebSocket handshake, gRPC call, reconnect result, replica count, or application response for any of those states.
+- [Inferred] The transport settings are relevant because Microsoft Learn documents HTTP ingress support for WebSocket and gRPC and defines `http2` as the HTTP/2 transport; the run does not establish a unique cause.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The captured output proves that the ingress transport configuration changed. It does not preserve any protocol-level failure or recovery, so it cannot distinguish a transport mismatch from application, client, proxy, reconnect, or reachability causes. WebSocket and gRPC also require separate protocol-specific requests rather than one combined conclusion.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+**Inconclusive for WebSocket and gRPC failure causality.** The three transport values are **Observed**. Failure under `Http`, WebSocket recovery under `Auto`, gRPC recovery under `Http2`, and any sticky-session effect are **Not Proven** by the preserved evidence.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+No falsification run is preserved. For WebSocket, repeat one captured handshake and message exchange under `Http`, `Auto`, and `Http` again while holding the app and client fixed. For gRPC, repeat one captured RPC under `Http`, `Http2`, and `Http` again. Record protocol status and application response each time; test reconnect affinity separately with stable replica identity. Configuration output by itself cannot falsify competing protocol or application causes.
 
 ## 12. Evidence
 
-- [Observed] Initial ingress output lacks the desired `http2` and/or sticky-session settings.
-- [Observed] Two replicas are active during the failing reconnect test.
-- [Inferred] When the path stabilizes after ingress correction, the root cause is ingress configuration rather than general app reachability.
+- [Observed] CLI output recorded transport values `Http`, `Auto`, and `Http2` after successive configuration changes.
+- [Not Proven] No protocol request or reconnect artifact demonstrates failure, recovery, or recurrence in those states.
+- [Not Proven] No retained replica or cookie evidence supports the page's sticky-session scenario.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 ```text
 # Default transport
@@ -143,13 +143,13 @@ az containerapp ingress update ... --transport Http2
 | `az containerapp ingress show ...` | Reads ingress configuration such as exposure, target port, transport, and affinity. |
 
 - `[Observed]` Default `transport: Http` confirmed via `az containerapp ingress show`.
-- `[Observed]` `transport: Auto` confirmed after update (WebSocket fix path).
-- `[Observed]` `transport: Http2` confirmed after update (gRPC fix path).
-- `[Inferred]` WebSocket requires `Auto`; gRPC requires `Http2`. `Http` for either protocol causes connection failures.
+- `[Observed]` `transport: Auto` confirmed after update (candidate WebSocket configuration).
+- `[Observed]` `transport: Http2` confirmed after update (candidate gRPC configuration).
+- `[Not Proven]` This run did not exercise a WebSocket handshake or gRPC call, so it cannot show that `Http` caused a connection failure or that either update restored the protocol path. Microsoft Learn documents support for both protocols over HTTP ingress and the available transport modes.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Select the transport appropriate to the tested application protocol, then repeat the same protocol-specific request. Report recovery only when request-level evidence, not configuration output alone, shows it.
 
 ## 14. Prevention
 
@@ -157,11 +157,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Websocket Grpc Ingress is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained run validates transport configuration changes only. Diagnose WebSocket and gRPC with protocol-specific requests, and treat transport as one hypothesis until a controlled before-and-after request demonstrates the behavior change.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, include the exact transport, client command, handshake or RPC result, intermediaries, revision, and replica evidence. Report configuration changes as **Observed** and protocol causality as **Not Proven** unless the same request was controlled and repeated.
 
 ## Clean Up
 

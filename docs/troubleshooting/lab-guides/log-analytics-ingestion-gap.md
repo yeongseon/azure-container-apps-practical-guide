@@ -5,6 +5,10 @@ content_sources:
       url: https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring?tabs=bash
     - type: mslearn-adapted
       url: https://learn.microsoft.com/en-us/azure/container-apps/observability
+    - type: mslearn-adapted
+      url: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time
+    - type: mslearn-adapted
+      url: https://learn.microsoft.com/en-us/kusto/query/ingestion-time-function
   diagrams:
     - id: log-analytics-ingestion-gap-page-flow
       type: flowchart
@@ -12,6 +16,7 @@ content_sources:
       justification: Synthesized from the page structure and Microsoft Learn sources listed in this document.
       based_on:
         - https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring?tabs=bash
+        - https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time
     - id: log-analytics-ingestion-gap-lab
       type: flowchart
       source: mslearn-adapted
@@ -23,7 +28,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
     notes: ContainerAppConsoleLogs_CL 117 rows confirmed in KQL
@@ -45,7 +50,7 @@ validation:
 ---
 # Log Analytics Ingestion Gap Lab
 
-Measure the difference between a fresh Azure Container Apps system event and the moment that same event becomes queryable in Log Analytics.
+Examine a retained Azure Container Apps log-ingestion observation, identify what its timestamps do and do not measure, and use the documented timestamps for prospective latency measurement.
 
 ## Lab Metadata
 
@@ -57,11 +62,11 @@ Measure the difference between a fresh Azure Container Apps system event and the
 | Category | Observability |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/log-analytics-ingestion-gap/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/log-analytics-ingestion-gap/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page retains CLI-only observations from a live Azure session, but it does not include dedicated `labs/log-analytics-ingestion-gap/` infrastructure, raw query output, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures. The retained timestamps are insufficient to validate ingestion latency or causality, so treat the historical result as inconclusive rather than as a reproduced latency baseline.
 
 ## 1. Question
 
-Does log analytics ingestion gap reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Do the retained traffic time, query time, and `TimeGenerated` value establish Log Analytics ingestion latency or its cause?
 
 ## 2. Setup
 
@@ -75,57 +80,59 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+If the retained query captured the documented record-created, endpoint-received, and query-ready timestamps, then it could approximate end-to-end latency and separate source-to-endpoint delay from Azure Monitor pipeline delay. If those timestamps were not captured, the historical latency and its cause remain **[Not Proven]**.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+For a prospective measurement, `ingestion_time() - TimeGenerated` should approximate end-to-end ingestion latency, `_TimeReceived - TimeGenerated` should show source-to-endpoint delay, and `ingestion_time() - _TimeReceived` should show Azure Monitor pipeline delay. The retained run should be classified as inconclusive if it lacks `_TimeReceived` and `ingestion_time()`.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Review the preserved timestamps without changing them. For a future run, emit a uniquely identifiable record and query that record with `TimeGenerated`, `_TimeReceived`, and `ingestion_time()`; do not treat wall-clock query execution time as ingestion completion time.
 
 ## 6. Execution
 
-Run the commands in the **Experiment** section sequentially in a shell with the Azure CLI authenticated. Capture all terminal output for the Observation section.
+The preserved run generated traffic at `2026-05-01T05:13:09Z`, executed a Log Analytics query at `2026-05-01T05:17:58Z`, and returned a record whose `TimeGenerated` value was `2026-05-01T05:13:23Z`. It did not preserve `_TimeReceived`, `ingestion_time()`, a first-successful-query timestamp from a bounded polling loop, or a before-and-after intervention.
 
 ## 7. Observation
 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+- **[Observed]** At query execution time, the workspace returned at least one record with the preserved `TimeGenerated` value.
+- **[Observed]** The retained page records row counts and confirms that the environment destination was `log-analytics`.
+- **[Not Proven]** The retained evidence does not show when that record first became queryable, how long ingestion took, whether an earlier query returned no rows, or which component contributed delay.
 
 ## 8. Measurement
 
-- `properties.appLogsConfiguration.destination` returns `log-analytics`.
-- A recent restart event is visible in `az containerapp logs show --type system`.
-- The same event appears later in `ContainerAppSystemLogs_CL` for the same app or revision.
-- The measured delay is finite and repeatable enough to document as operational guidance.
+- **[Observed]** `properties.appLogsConfiguration.destination` returned `log-analytics`.
+- **[Observed]** The query at `05:17:58Z` returned a record with `TimeGenerated` `05:13:23Z`; therefore, that record was queryable no later than the query time.
+- **[Not Proven]** The 14-second difference between traffic generation and `TimeGenerated` is not ingestion latency. `TimeGenerated` represents record creation time, not the time the record became queryable.
+- **[Not Proven]** The retained evidence does not establish a lower bound for availability, a repeatable latency range, an eight-minute SLA, or absence of data loss.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+Microsoft Learn defines `TimeGenerated` as record creation time, `_TimeReceived` as receipt at the Azure Monitor ingestion point, and `ingestion_time()` as the approximate time the record was stored and ready for query. **[Inferred]** The retained query proves eventual visibility by `05:17:58Z`, but it cannot calculate ingestion latency because it did not preserve `ingestion_time()` or `_TimeReceived`. Query execution time is only an observation time and does not identify when ingestion completed.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+**Inconclusive.** The retained evidence confirms that Log Analytics was configured and that records were queryable at the recorded query time. **[Not Proven]** It does not establish the ingestion duration, an ingestion-delay range, data-loss status, a controlling configuration variable, or a root cause. No causal conclusion follows from records becoming visible after traffic generation.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+The retained run did not perform a controlled trigger/fix/re-trigger sequence and therefore did not falsify a causal hypothesis. A future test would need a unique source timestamp, repeated queries that identify the first query-ready observation, all three documented timestamps, and a controlled intervention with repeated cohorts. Even recovery after an intervention would show correlation unless competing causes and timing effects were excluded. **[Not Proven]** No such falsification is preserved here.
 
 ## 12. Evidence
 
-- `properties.appLogsConfiguration.destination` returns `log-analytics`.
-- A recent restart event is visible in `az containerapp logs show --type system`.
-- The same event appears later in `ContainerAppSystemLogs_CL` for the same app or revision.
-- The measured delay is finite and repeatable enough to document as operational guidance.
+- **[Observed]** `properties.appLogsConfiguration.destination` returned `log-analytics`.
+- **[Observed]** The retained query returned 117 console-log rows and 824 system-log rows after traffic generation.
+- **[Observed]** The preserved traffic, query, and `TimeGenerated` timestamps bound only this observation: the cited record was queryable by `05:17:58Z`.
+- **[Not Proven]** The evidence does not include the timestamps required to calculate ingestion latency or establish causality.
 
-### Observed Evidence (Live Azure Test — 2026-04-29 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-04-29 — retained CLI-only observation; latency reproduction not established)
 
 [Observed] `az containerapp env show --query "properties.appLogsConfiguration"` confirmed:
 
@@ -139,31 +146,50 @@ To falsify: revert only the corrective change and confirm the failure re-appears
 }
 ```
 
-[Measured] KQL query against `ContainerAppConsoleLogs_CL` returned **117 rows** and `ContainerAppSystemLogs_CL` returned **824 rows** approximately 3-5 minutes after traffic generation.
+[Observed] A KQL query executed approximately 3-5 minutes after traffic generation returned **117 rows** from `ContainerAppConsoleLogs_CL` and **824 rows** from `ContainerAppSystemLogs_CL`. This records when the query ran, not when those rows became queryable.
 
-[Correlated] Log entries from deleted apps (earlier test session) were still visible in the workspace, confirming the ingestion pipeline persists across app lifecycle events.
+[Observed] Log entries from deleted apps from an earlier test session were still queryable in the workspace. **[Not Proven]** This does not establish ingestion timing or pipeline continuity during the recorded run.
 
 Environment: `koreacentral`, Log Analytics workspace `law-aca-lab`.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Use the following query prospectively for a uniquely identifiable record. Microsoft Learn describes `ingestion_time()` as approximate; the query separates source-to-endpoint delay, Azure Monitor pipeline delay, and end-to-end latency rather than substituting query execution time for ingestion completion.
+
+```kusto
+let AppName = "ca-myapp";
+let Marker = "unique-source-marker";
+ContainerAppConsoleLogs_CL
+| where ContainerAppName_s == AppName
+| where TimeGenerated > ago(30m)
+| where Log_s contains Marker
+| extend IngestionTime = ingestion_time()
+| extend SourceToEndpointLatency = _TimeReceived - TimeGenerated
+| extend AzureMonitorPipelineLatency = IngestionTime - _TimeReceived
+| extend EndToEndIngestionLatency = IngestionTime - TimeGenerated
+| project TimeGenerated, _TimeReceived, IngestionTime,
+    SourceToEndpointLatency, AzureMonitorPipelineLatency,
+    EndToEndIngestionLatency, RevisionName_s, Log_s
+| order by TimeGenerated desc
+```
+
+Microsoft Learn states that `ingestion_time()` is the approximate query-ready time and should not be used to order overlapping ingestion operations. **[Not Proven]** This prospective query was not run for the preserved 2026-05-01 observation and supplies no replacement historical result.
 
 ## 14. Prevention
 
-Add the configuration requirement to your infrastructure-as-code templates and pre-deployment checklists. Enable Azure Policy or Advisor recommendations to detect the misconfiguration before it reaches production.
+When measuring freshness, preserve the source marker, `TimeGenerated`, `_TimeReceived`, `ingestion_time()`, query execution times, and the first no-result/result transition. Describe alert lookback windows as operational choices based on measured distributions, not as service guarantees.
 
 ## 15. Takeaway
 
-Log Analytics Ingestion Gap is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The preserved observation shows eventual record visibility, not a reproducible configuration-driven failure. The operational lesson is to use the documented timestamps and retain the polling history before classifying a missing row as delayed ingestion or data loss.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, include the unique source marker, all three timestamps, workspace and table identity, query text, and every query attempt. State **[Not Proven]** when those artifacts cannot separate source delay, Azure Monitor pipeline delay, query scope, and loss.
 
 ## Expected Evidence
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — retained CLI-only observation; latency reproduction not established)
 
 **Environment:** `rg-aca-lab-test6` / `cae-lab6`, `koreacentral`, Log Analytics Workspace: `law-lab6` (`<workspace-id>`).
 **App:** `ca-coldstart`.
@@ -174,13 +200,14 @@ When escalating or handing off: confirm the trigger condition is present before 
 
 [Observed] KQL query returned logs with `TimeGenerated: 2026-05-01T05:13:23Z` — logs appeared approximately **14 seconds** after the event occurred (within the 5-minute query window).
 
+!!! warning "Correction to the preserved interpretation"
+    The three lines above are retained as the original observation. The final line's interpretation is invalid: the 14 seconds compare traffic time with record creation time (`TimeGenerated`), not with query-ready time. The query proves only that the record was available by `05:17:58Z`; it does not show when within that window ingestion completed.
+
 [Observed] Earliest log entry in workspace: `2026-05-01T04:51:38Z` — first container start log, confirming ingestion is active.
 
-[Measured] Typical ingestion latency observed: **14 seconds to ~5 minutes** depending on log volume and workspace load. Azure SLA states up to 8 minutes for standard ingestion.
+**[Not Proven]** The retained observation does not establish a typical latency range, an eight-minute SLA, an immediate-query miss, or a guarantee that no data was lost. A wider alert lookback can tolerate late-arriving records, but this run does not justify a universal ten-minute window.
 
-[Inferred] Log Analytics ingestion is asynchronous. Querying immediately after an event will return no results. The gap is not a data loss — logs arrive within the SLA window. Alerts based on KQL must account for this delay using time-shifted windows.
-
-**Fix:** Design KQL alert queries with `| where TimeGenerated >= ago(10m)` instead of `ago(1m)` to account for ingestion delay. Use `ingestion_time()` for precise ingestion lag measurement.
+**Prospective measurement:** Use the query in **Solution** to compare `ingestion_time()` with `TimeGenerated` and `_TimeReceived`. Treat the result as an approximate measurement for the selected records, not as a fabricated result for this historical run or a service-level guarantee.
 
 ## Clean Up
 
@@ -198,9 +225,9 @@ flowchart TD
     EMIT["Emit a timestamped application log"] --> STREAM["Confirm the live log stream receives it"]
     STREAM --> QUERY["Query Log Analytics with the same time marker"]
     QUERY --> WAIT["Repeat the query across the lab observation window"]
-    WAIT --> COMPARE["Compare emission and TimeGenerated timestamps"]
-    COMPARE --> CLASSIFY["Classify this run as delayed ingestion or missing data"]
-    CLASSIFY --> FALSIFY["Repeat with a new marker to test the classification"]
+    WAIT --> COMPARE["Compare TimeGenerated, _TimeReceived,<br/>and ingestion_time()"]
+    COMPARE --> CLASSIFY["Classify measured components<br/>or mark evidence inconclusive"]
+    CLASSIFY --> FALSIFY["Repeat controlled cohorts<br/>to test the classification"]
 ```
 
 The timing measured by this flow belongs to the documented lab run. It is not a universal ingestion-delay bound or service-level guarantee.
@@ -215,3 +242,5 @@ The timing measured by this flow belongs to the documented lab run. It is not a 
 
 - [Monitor logs in Azure Container Apps with Log Analytics](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring?tabs=bash)
 - [Observability in Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/observability)
+- [Log data ingestion time in Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-ingestion-time)
+- [ingestion_time()](https://learn.microsoft.com/en-us/kusto/query/ingestion-time-function)
