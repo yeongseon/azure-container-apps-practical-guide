@@ -153,8 +153,8 @@ az containerapp create --name ca-arch-lab --resource-group rg-aca-lab-test4 \
 | `az containerapp create --name ...` | Creates the Container App with the documented image, ingress, scale, and environment settings. |
 
 - `[Observed]` `arm64v8/alpine` rejected: `no child with platform linux/amd64 found in manifest list`.
-- `[Observed]` AMD64 image (`containerapps-helloworld:latest`): deployment succeeds, HTTP 200 confirmed.
-- `[Documented]` Microsoft Learn requires Linux AMD64 container images for Azure Container Apps. `[Observed]` This ARM64-only image was rejected by the create request; the capture does not establish the internal processing stage at which validation occurred.
+- [Observed] The separate AMD64 image and configuration create request returned HTTP 200; no revision-health result was retained.
+- Microsoft Learn documents that Azure Container Apps requires Linux AMD64 container images. [Observed] This ARM64-only image was rejected by the create request; the capture does not establish the internal processing stage at which validation occurred.
 
 ## 13. Solution
 
