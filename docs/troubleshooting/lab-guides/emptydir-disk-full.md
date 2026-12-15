@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: ContainerAppDuplicateMountPath confirmed, fixed with /cache
+    notes: ENOSPC observed after the process reported 14,500 MB written; filesystem capacity and recovery were not measured
   core_claims:
     - claim: Azure Container Apps supports `EmptyDir` volumes for temporary storage.
       source: https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts
@@ -55,7 +55,7 @@ validation:
 | Category | Storage and Volumes |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/emptydir-disk-full/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/emptydir-disk-full/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -121,9 +121,10 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 ## 12. Evidence
 
 - [Observed] The active revision contains `storageType: EmptyDir` and a mounted scratch path.
-- [Observed] The workload fails only after enough temporary data is generated.
-- [Correlated] Raising `ephemeralStorage` or reducing scratch output removes the failure under the same reproduction steps.
-- [Inferred] The issue is temporary-storage exhaustion, not Azure Files connectivity or credential failure.
+- [Observed] The process reported 14,500 MB written before logging `ENOSPC`.
+- [Not Proven] Filesystem capacity and usage were not measured, so the retained run does not establish which storage scope or allocation was exhausted.
+- [Not Proven] No recovery run tested reduced scratch output, cleanup, or any storage-related configuration change.
+- [Inconclusive] The retained evidence does not establish a unique cause or a verified remedy.
 
 ## 13. Solution
 
@@ -161,6 +162,9 @@ Log_s: "DISK_FULL at 14500MB: [Errno 28] No space left on device"
 [Inferred] Consumption plan ephemeral storage limit is ~14–15 GB per replica. Writing unbounded temp files exhausts this silently until `ENOSPC`. The process does not crash immediately — it depends on error handling in application code.
 
 **Fix:** Add ephemeral storage limits to the container spec (`--ephemeral-storage`) and implement log rotation / temp file cleanup in application code.
+
+!!! note "Editorial correction"
+    The historical block above is preserved as recorded, but its capacity and remedy statements are not verified. The retained run observed `ENOSPC` after the process reported 14,500 MB written; it did not measure filesystem capacity or a recovery. Current Microsoft Learn documentation lists 2 GiB of total ephemeral storage for a replica allocated 0.5 vCPU, so the retained `~14-15 GB per replica` interpretation is unsupported, and neither the claimed `--ephemeral-storage` remedy nor cleanup was tested in this run.
 
 ## Clean Up
 

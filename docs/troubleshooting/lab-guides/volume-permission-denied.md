@@ -55,7 +55,7 @@ validation:
 | Category | Storage and Volumes |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/volume-permission-denied/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/volume-permission-denied/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -122,10 +122,10 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 ## 12. Evidence
 
 - [Observed] The first revision shows Azure Files mount failure behavior with `mount error(13): Permission denied`.
-- [Observed] The failing revision either omits `mountOptions` or uses incompatible values.
-- [Observed] The next revision includes the corrected `mountOptions` string.
-- [Correlated] After the change, the same share mounts successfully and the app can proceed.
-- [Inferred] The root cause is Linux mount-permission semantics rather than missing storage credentials.
+- [Observed] The failing storage definition used `access-mode: ReadOnly`.
+- [Observed] A later storage definition used `access-mode: ReadWrite`, after which the app reached `Succeeded` and `Running`.
+- [Correlated] The access-mode transition and recovery occurred in sequence in the retained run.
+- [Not Proven] The retained evidence does not include a complete configuration diff or prove an access-mode conflict, credential behavior, or CIFS permission semantics.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -149,9 +149,12 @@ Refer to the mount.cifs(8) manual page (e.g. man mount.cifs) and kernel log mess
 
 Environment: `rg-aca-lab-test7`, `koreacentral`, Consumption plan, Standard LRS (`stlabtest7`).
 
+!!! note "Editorial correction"
+    The historical observations above are preserved as recorded. Neither exit code 32 nor the forward ReadOnly-to-ReadWrite recovery proves an access-mode conflict, credential behavior, or CIFS permission semantics. The retained run lacks a complete configuration diff and a single-variable revert control.
+
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+As a proposed operational response, compare the complete storage definitions, credentials, access mode, and mount options before changing one input at a time and checking whether the mount error disappears. The retained forward recovery did not verify ReadWrite as the uniquely effective remediation.
 
 ## 14. Prevention
 

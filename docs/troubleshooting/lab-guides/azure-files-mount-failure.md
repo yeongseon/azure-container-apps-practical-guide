@@ -55,7 +55,7 @@ validation:
 | Category | Storage and Volumes |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/azure-files-mount-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/azure-files-mount-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -101,9 +101,10 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 - [Observed] A failed revision appears immediately after the broken storage definition is applied.
 - [Observed] System logs contain `Error mounting volume <VOLUME_NAME>.`
-- [Correlated] The failing revision and broken environment storage definition exist at the same time.
+- [Observed] The wrong storage account key accompanied the failed revision and mount error in the retained run.
 - [Observed] After correcting the environment storage definition and redeploying, the new revision starts successfully.
-- [Inferred] The root cause is storage-definition mismatch rather than image, ingress, or probe configuration.
+- [Correlated] The correct key accompanied recovery in the later revision.
+- [Not Proven] The retained sequence does not prove that the key was the unique cause or exclude image, ingress, probe, platform-recovery, or other changed state.
 
 ## 9. Analysis
 
@@ -123,9 +124,10 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 - [Observed] A failed revision appears immediately after the broken storage definition is applied.
 - [Observed] System logs contain `Error mounting volume <VOLUME_NAME>.`
-- [Correlated] The failing revision and broken environment storage definition exist at the same time.
+- [Observed] The wrong storage account key accompanied the failed revision and mount error in the retained run.
 - [Observed] After correcting the environment storage definition and redeploying, the new revision starts successfully.
-- [Inferred] The root cause is storage-definition mismatch rather than image, ingress, or probe configuration.
+- [Correlated] The correct key accompanied recovery in the later revision.
+- [Not Proven] The retained sequence does not prove that the key was the unique cause or exclude image, ingress, probe, platform-recovery, or other changed state.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -149,9 +151,12 @@ Refer to the mount.cifs(8) manual page (e.g. man mount.cifs)
 
 Environment: `koreacentral`, Consumption plan, Standard LRS storage account (`stlabtest7`).
 
+!!! note "Editorial correction"
+    The historical observations above are preserved as recorded. `StatusCode = 32` alone does not establish authentication failure or prove that a wrong key caused the failure and the corrected key caused recovery. The retained run supports only the sequence documented in Sections 8-11; it does not preserve a single-variable control.
+
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+As a proposed operational response, verify the environment storage definition and key, redeploy, and check whether the new revision becomes healthy and the mount error disappears. This run observed recovery after a key correction, but did not execute a revert-and-retry control that would verify the remediation as uniquely causal.
 
 ## 14. Prevention
 
