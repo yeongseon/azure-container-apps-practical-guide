@@ -104,7 +104,7 @@ No execution should be added during the three-minute observation of the impossib
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Preserve execution counts and statuses before, during, and after the schedule change; a controlled repeat would compare an otherwise identical one-minute-schedule job.
 
 ## 6. Execution
 
@@ -115,7 +115,7 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record cron expressions, expected UTC windows, execution counts, timestamps, and statuses; do not treat a new execution as proof of successful completion or unique cause.
 
 ## 8. Measurement
 
@@ -173,7 +173,7 @@ Execution count: 3   ← 1 new execution
 
 | Command | Why it is used |
 |---|---|
-| `az containerapp job execution ...` | Creates, updates, starts, or inspects a Container Apps job. |
+| `az containerapp job execution list` | Lists recent execution records and their statuses for the named job. |
 
 - `[Observed]` `* * * * *`: two retained execution records are one minute apart; both have `Failed` status.
 - `[Measured]` `0 0 31 2 *` (Feb 31): **0 new executions in 3 minutes** (count: 2 → 2). No error or alert surfaced.
