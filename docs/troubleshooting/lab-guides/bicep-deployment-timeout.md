@@ -25,7 +25,7 @@ content_validation:
     status: inconclusive
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
-    notes: "startup probe port 9999 → revision Unhealthy/Failed in 45s; fix Bicep → Healthy/Provisioned"
+    notes: "ca-bicep-timeout with startup probe port 9999 → Unhealthy/Failed in 45s; separate ca-bicep-fixed app → Healthy/Provisioned; same-app fix not tested"
   core_claims:
     - claim: A revision-scope update creates a new revision and that revision must become healthy for a successful rollout.
       source: https://learn.microsoft.com/en-us/azure/container-apps/revisions

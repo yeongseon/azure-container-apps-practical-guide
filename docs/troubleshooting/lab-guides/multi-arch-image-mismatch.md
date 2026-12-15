@@ -54,12 +54,12 @@ Deploy an architecture-incompatible image, then compare the API result with a se
 flowchart TD
     INSPECT[Inspect the candidate image manifest] --> DEPLOY_BAD[Deploy the architecture-incompatible image]
     DEPLOY_BAD --> CAPTURE_BAD[Capture API or startup failure evidence]
-    CAPTURE_BAD --> PUBLISH[Publish or select a compatible image manifest]
-    PUBLISH --> DEPLOY_GOOD[Deploy the corrected image reference]
-    DEPLOY_GOOD --> CAPTURE_GOOD[Capture this run healthy revision evidence]
+    CAPTURE_BAD --> SELECT[Select a different compatible AMD64 image]
+    SELECT --> DEPLOY_GOOD[Submit the comparison create request]
+    DEPLOY_GOOD --> CAPTURE_GOOD[Capture the HTTP 200 create result]
 ```
 
-The `multi-arch-image-mismatch-lab-flow` diagram connects manifest architecture inspection to the incompatible deployment failure and the healthy outcome after selecting a compatible image variant.
+The `multi-arch-image-mismatch-lab-flow` diagram summarizes the preserved comparison: the incompatible image was rejected, while a different AMD64 image and configuration returned HTTP 200. It does not represent a same-image manifest correction or retained revision-health proof.
 
 !!! note "Evidence depth"
     This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/multi-arch-image-mismatch/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/multi-arch-image-mismatch/`.
