@@ -188,7 +188,7 @@ Configure the intended five-field UTC cron expression, then observe whether a ne
 
 ## 14. Prevention
 
-Add the configuration requirement to your infrastructure-as-code templates and pre-deployment checklists. Enable Azure Policy or Advisor recommendations to detect the misconfiguration before it reaches production.
+Define the five-field UTC cron expression in infrastructure as code, review its expected UTC windows, and alert on missing execution records and failed executions separately.
 
 ## 15. Takeaway
 

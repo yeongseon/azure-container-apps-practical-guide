@@ -127,7 +127,7 @@ A discriminating test would preserve a real quota-related failure response, iden
 | Subscription quota evidence | [Not Proven] No subscription-and-region quota record is retained. |
 | Lower-demand retry | [Not Proven] No failed oversized request or controlled retry is retained. |
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Quota Inspection — CLI-only; no Portal captures yet)
 
 [Measured] `az containerapp env list-usages --name cae-lab --resource-group rg-aca-lab-test` returned:
 
@@ -152,7 +152,7 @@ For a real incident, first match the failure response to the documented quota sc
 
 ## 14. Prevention
 
-Add the configuration requirement to your infrastructure-as-code templates and pre-deployment checklists. Enable Azure Policy or Advisor recommendations to detect the misconfiguration before it reaches production.
+Monitor and alert on quota usage through the Azure Quota Management System, and record the applicable quota scope and dimension during deployment planning.
 
 ## 15. Takeaway
 

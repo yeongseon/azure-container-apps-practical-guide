@@ -178,7 +178,7 @@ Set session affinity according to the application's client-state requirements, t
 
 ## 14. Prevention
 
-Add the configuration requirement to your infrastructure-as-code templates and pre-deployment checklists. Enable Azure Policy or Advisor recommendations to detect the misconfiguration before it reaches production.
+Define the intended session-affinity behavior in infrastructure as code. Capture per-replica request counts, latency, and utilization under a repeatable traffic pattern before declaring imbalance.
 
 ## 15. Takeaway
 
