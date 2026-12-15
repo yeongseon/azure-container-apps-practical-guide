@@ -28,7 +28,7 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-05-01
     az_cli_version: 2.70.0
     notes: ContainerAppConsoleLogs_CL 117 rows confirmed in KQL
@@ -132,7 +132,7 @@ The retained run did not perform a controlled trigger/fix/re-trigger sequence an
 - **[Observed]** The preserved traffic, query, and `TimeGenerated` timestamps bound only this observation: the cited record was queryable by `05:17:58Z`.
 - **[Not Proven]** The evidence does not include the timestamps required to calculate ingestion latency or establish causality.
 
-### Observed Evidence (Live Azure Test — 2026-04-29 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-04-29 — retained CLI-only observation; latency reproduction not established)
 
 [Observed] `az containerapp env show --query "properties.appLogsConfiguration"` confirmed:
 
@@ -189,7 +189,7 @@ When escalating or handing off, include the unique source marker, all three time
 
 ## Expected Evidence
 
-### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — 2026-05-01 — retained CLI-only observation; latency reproduction not established)
 
 **Environment:** `rg-aca-lab-test6` / `cae-lab6`, `koreacentral`, Log Analytics Workspace: `law-lab6` (`<workspace-id>`).
 **App:** `ca-coldstart`.
