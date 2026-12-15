@@ -73,7 +73,7 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+A container request above the selected D4 profile's accepted CPU envelope should be rejected. A controlled retry changing only the resource request or only the workload profile would be needed to isolate which compatibility dimension controls recovery.
 
 ## 4. Prediction
 
@@ -101,29 +101,29 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
-| Profile update and app update output | [Observed] A constraint error such as `WorkloadProfileMaximumCoresConstraint` appears, or the update stalls during provisioning. |
-| App configuration | [Measured] The requested CPU and replica count exceed the deliberately constrained profile envelope. |
-| Control profile expansion | [Correlated] Increasing `max-nodes` allows the same or a smaller request to succeed. |
+| Profile and app create output | [Observed] The 8-vCPU request returned `ContainerAppContainersInvalidCpu`; the retained run did not observe `WorkloadProfileMaximumCoresConstraint` or a provisioning stall. |
+| App configuration | [Measured] The rejected request specified 8 vCPU and 16 GiB; the accepted request specified 2 vCPU and 4 GiB on a D4 profile. |
+| Control profile expansion | [Not Proven] No `max-nodes` expansion or same-request retry is preserved. |
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The synchronous API error states that 8 vCPU is invalid for workload profile type D4 and requests fewer than 4 cores. A 2-vCPU request on D4 later succeeded. Because both CPU and memory changed, and the guide also combines captures from two differently named environments and profiles, the evidence supports a profile-resource compatibility explanation but does not isolate one controlling change.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Observed] The D4 request for 8 vCPU was rejected with a CPU constraint and a 2-vCPU request was accepted. [Inferred] Resource compatibility with the selected D4 profile explains those results. [Not Proven] The run does not establish that changing only CPU, memory, profile selection, or profile capacity caused recovery.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] No revert-and-retest control is preserved. A discriminating control would keep the same app, image, memory, replicas, environment, and D4 profile while alternating only between the rejected and accepted CPU requests. If the 8-vCPU request succeeds or the supported request fails with the same CPU constraint, the CPU-envelope explanation would be falsified.
 
 ## 12. Evidence
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
-| Profile update and app update output | [Observed] A constraint error such as `WorkloadProfileMaximumCoresConstraint` appears, or the update stalls during provisioning. |
-| App configuration | [Measured] The requested CPU and replica count exceed the deliberately constrained profile envelope. |
-| Control profile expansion | [Correlated] Increasing `max-nodes` allows the same or a smaller request to succeed. |
+| Profile and app create output | [Observed] `ContainerAppContainersInvalidCpu` rejected the 8-vCPU D4 request; no provisioning stall was captured. |
+| App configuration | [Measured] The rejected and accepted requests used 8 vCPU/16 GiB and 2 vCPU/4 GiB respectively. |
+| Control profile expansion | [Not Proven] The capture does not include a profile expansion or an unchanged-resource retry. |
 
 ### Observed Evidence (Live Azure Test — 2026-05-01 — CLI-only reproduction; no Portal captures yet)
 
@@ -145,8 +145,7 @@ Name         ResourceGroup
 d4-profile   rg-aca-lab-test
 ```
 
-[Inferred] The D4 workload profile enforces a per-container CPU cap (`< 4 vCPU`), not a per-node
-cap. The error is synchronous at deployment time — no revision is created for over-limit requests.
+[Inferred] The error text indicates that the container CPU request was incompatible with D4 and was rejected synchronously. [Not Proven] The retained output does not show revision inventory or establish a general per-container-versus-per-node contract.
 
 Environment: `koreacentral`, Dedicated environment `cae-dedicated-lab`, D4 workload profile.
 
@@ -160,11 +159,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Workload Profile Mismatch is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained run demonstrates a D4 CPU constraint, but changes CPU and memory together and does not retest an unchanged request on another profile. Treat profile-resource mismatch as an evidence-backed hypothesis, then isolate the incompatible dimension before changing capacity.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the environment and profile names, supported-profile inventory, exact CPU and memory request, API error, and revision inventory. Do not infer a scheduler timeout or profile-capacity fix from this CPU-constraint capture.
 
 ## Expected Evidence
 
@@ -178,11 +177,11 @@ When escalating or handing off: confirm the trigger condition is present before 
 
 [Observed] App `ca-on-dedicated` created with `--workload-profile-name "dedicated-d4" --cpu 2 --memory 4Gi` returned `state: Running, profile: dedicated-d4` — confirmed scheduled on D4 node.
 
-[Inferred] Mismatch scenario: App requests `--cpu 8 --memory 16Gi` on `Consumption` profile (max 4 vCPU/8 Gi) → `ProvisioningFailed: requested resources exceed profile limits`. Alternatively, specifying a non-existent profile name causes the create/update to time out as the scheduler cannot find a matching node pool.
+[Not Proven] The retained run did not submit the 8-vCPU request to the Consumption profile and did not test a non-existent profile name. It therefore does not establish either the proposed `ProvisioningFailed` result or a scheduler timeout.
 
-[Inferred] Fix is to match the `--workload-profile-name` to a profile that supports the requested CPU/memory. Dedicated profiles must be pre-provisioned in the environment before apps can reference them.
+[Documented] Workload profiles available to an environment can be listed and managed with Azure CLI. [Inferred] Selecting a profile compatible with the requested CPU and memory is the appropriate remediation, but an unchanged-resource profile-switch control was not captured here.
 
-**Fix:** `az containerapp create --workload-profile-name "dedicated-d4" --cpu 2 --memory 4Gi` — schedules app on D4 dedicated node with sufficient capacity.
+**Observed compatible request:** `az containerapp create --workload-profile-name "dedicated-d4" --cpu 2 --memory 4Gi` returned a running app on the named profile. Because the resource request also changed, this is not proof that profile selection alone fixed the rejected request.
 
 ## Clean Up
 
@@ -220,7 +219,7 @@ flowchart TD
     VERIFY --> FALSIFY["Restore only the mismatched selection and retest"]
 ```
 
-This flow validates profile selection, not the identity of an underlying node. Azure Container Apps does not expose a customer contract for predictable node placement.
+This flow shows the proposed control for profile selection, not the identity of an underlying node. The preserved run did not execute its final restore-and-retest step.
 
 ## See Also
 

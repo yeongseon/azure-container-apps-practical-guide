@@ -38,7 +38,7 @@ validation:
 ---
 # Multi-Arch Image Mismatch Lab
 
-Deploy an architecture-incompatible image to reproduce the failure, then replace it with a multi-architecture build and verify the revision becomes healthy.
+Deploy an architecture-incompatible image, then compare the API result with a separate deployment that uses a compatible AMD64 image.
 
 ## Lab Metadata
 
@@ -80,7 +80,7 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+An ARM64-only image should be rejected because Azure Container Apps requires a Linux AMD64 image. A same-image manifest correction and revert-and-retest cycle would be needed to isolate manifest architecture as the controlling variable for recovery.
 
 ## 4. Prediction
 
@@ -106,29 +106,29 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- [Observed] The first revision fails immediately with architecture-related log text.
-- [Observed] Manifest metadata shows the incompatible tag is missing a required platform variant.
-- [Correlated] The corrected multi-architecture tag becomes healthy without other configuration changes.
-- [Inferred] If only the manifest composition changes and the revision then succeeds, image architecture mismatch was the root cause.
+- [Observed] On 2026-04-29, creating `ca-arch-lab` with `arm64v8/alpine` was rejected with `no child with platform linux/amd64 found in manifest list`.
+- [Observed] A later create request using a different AMD64 image returned HTTP 200.
+- [Inferred] The rejection message identifies the missing Linux AMD64 image variant as the reason the first request failed.
+- [Not Proven] Because the image repository and application content also changed, the successful request is not a controlled test of a corrected manifest for the same image.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The API rejection explicitly identifies the absence of a Linux AMD64 child manifest, and Microsoft Learn documents Linux AMD64 as the supported Container Apps image architecture. This supports the failure reason for the ARM64 image. The successful request used a different image repository and omitted the first command override, so the recovery comparison contains confounding changes and does not isolate a manifest-only correction.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+[Observed] The ARM64-only image request was rejected for lacking a Linux AMD64 manifest. [Inferred] Architecture incompatibility explains that rejection. [Not Proven] The retained run does not prove that correcting only the original image's manifest restores the app, because the successful request used a different image and configuration.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+[Not Proven] No same-image revert-and-retest cycle is preserved. A discriminating control would publish ARM64-only and Linux AMD64 variants of the same application under controlled tags, keep every Container Apps setting fixed, and alternate only the image manifest. Acceptance of the ARM64-only tag or rejection of the Linux AMD64 tag for the same architecture reason would falsify the architecture-only explanation.
 
 ## 12. Evidence
 
-- [Observed] The first revision fails immediately with architecture-related log text.
-- [Observed] Manifest metadata shows the incompatible tag is missing a required platform variant.
-- [Correlated] The corrected multi-architecture tag becomes healthy without other configuration changes.
-- [Inferred] If only the manifest composition changes and the revision then succeeds, image architecture mismatch was the root cause.
+- [Observed] Run date: 2026-04-29; environment: `rg-aca-lab-test4` / `cae-lab4`; app: `ca-arch-lab`.
+- [Observed] `arm64v8/alpine` was rejected because no Linux AMD64 child was found in its manifest list.
+- [Observed] `mcr.microsoft.com/azuredocs/containerapps-helloworld:latest` was accepted with HTTP 200.
+- [Not Proven] The run did not inspect and repair one image's manifest while holding the command and application content constant.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -154,7 +154,7 @@ az containerapp create --name ca-arch-lab --resource-group rg-aca-lab-test4 \
 
 - `[Observed]` `arm64v8/alpine` rejected: `no child with platform linux/amd64 found in manifest list`.
 - `[Observed]` AMD64 image (`containerapps-helloworld:latest`): deployment succeeds, HTTP 200 confirmed.
-- `[Inferred]` Azure Container Apps Consumption plan requires `linux/amd64`; ARM64-only images are rejected at the API level during image pull.
+- `[Documented]` Microsoft Learn requires Linux AMD64 container images for Azure Container Apps. `[Observed]` This ARM64-only image was rejected by the create request; the capture does not establish the internal processing stage at which validation occurred.
 
 ## 13. Solution
 
@@ -166,11 +166,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Multi Arch Image Mismatch is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained run directly demonstrates rejection of an image without a Linux AMD64 manifest. It does not validate a deterministic manifest-only fix, so verify the candidate image manifest and retest the same application before assigning architecture as the sole incident cause.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the exact image digest, manifest platforms, API error, command override, and app configuration. A successful deployment of an unrelated AMD64 image confirms platform compatibility, not recovery of the original application.
 
 ## Clean Up
 
