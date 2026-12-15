@@ -150,7 +150,7 @@ When escalating or handing off, preserve the workflow trigger context, non-secre
 
 [Observed] `az ad app federated-credential list --id "<app-id>"` showed `{"name": "gh-oidc-wrong", "subject": "repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/wrong-branch"}`.
 
-[Inferred] A `main` workflow token using `sub: repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/main` would not match the preserved `wrong-branch` credential, so the token exchange should be rejected. The exact error code was not preserved in this run; Microsoft Learn documents that `AADSTS70021` can also occur while a federated credential is propagating, and error codes can change as diagnostics become more granular.
+[Inferred] A `main` workflow token using `sub: repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/main` would not match the preserved `wrong-branch` credential, so the token exchange should be rejected. The exact error code was not preserved in this run; Microsoft Learn documents that `AADSTS70021` can also occur while a federated credential is propagating, newer subject-specific failures may use `AADSTS700213`, and error codes can change as diagnostics become more granular.
 
 [Observed] Fix applied: Deleted `gh-oidc-wrong` credential, created `gh-oidc-main` with `subject: "repo:yeongseon/azure-container-apps-practical-guide:ref:refs/heads/main"`.
 
