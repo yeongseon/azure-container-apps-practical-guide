@@ -55,7 +55,7 @@ Inspect a preserved hostname-validation failure associated with a missing manage
 | Category | Networking Advanced |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/custom-domain-tls-renewal/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/custom-domain-tls-renewal/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
@@ -113,7 +113,7 @@ The captured error is consistent with the documented requirement for an `asuid` 
 
 ## 11. Falsification
 
-No falsification run is preserved. A discriminating control would keep the app, hostname, certificate state, and other DNS records fixed; capture the failed hostname operation with the TXT record absent; add only the matching TXT record; repeat the identical operation; then remove only that record and repeat once more. Even that control would test hostname validation, not renewal; renewal requires dated certificate-state evidence before and after an actual renewal attempt.
+No falsification run is preserved. A discriminating control would keep the app, certificate state, and other DNS records fixed; capture the failed hostname operation with the TXT record absent; add only the matching TXT record; repeat the identical operation; remove the hostname registration to restore the initial state; remove only the TXT record and allow the DNS change to propagate; then repeat the hostname operation once more. Even that control would test hostname validation, not renewal; renewal requires dated certificate-state evidence before and after an actual renewal attempt.
 
 ## 12. Evidence
 
