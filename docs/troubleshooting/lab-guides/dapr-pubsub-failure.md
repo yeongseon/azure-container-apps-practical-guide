@@ -15,10 +15,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: pubsub.azure.servicebus.queues component with fake connectionString accepted by API; removed to fix
+    notes: pubsub.azure.servicebus.queues component with fake connectionString accepted by API; component removal was observed, but endpoint recovery and a reversal control were not preserved
   core_claims:
     - claim: Azure Container Apps supports Dapr pub/sub building blocks through components.
       source: https://learn.microsoft.com/en-us/azure/container-apps/dapr-overview
@@ -37,7 +37,7 @@ validation:
 ---
 # Dapr Pub/Sub Failure Lab
 
-Reproduce a message-flow failure by breaking the Dapr pub/sub component or its scopes, then restore end-to-end publish and subscribe behavior.
+Inspect preserved Dapr pub/sub component and endpoint observations, then define the controlled probes needed to test the component hypothesis and any recovery claim.
 
 ## Lab Metadata
 
@@ -76,14 +76,14 @@ flowchart TD
     FIX -->|Replay test message| PUBLISHER
 ```
 
-*Figure: The lab keeps component scope and broker transport distinct, then replays one test message after correcting the verified component fault.*
+*Figure: The lab keeps component scope and broker transport distinct, then replays one test message after correcting the suspected component fault.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/dapr-pubsub-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/dapr-pubsub-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does dapr pubsub failure reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does registering the preserved invalid Dapr pub/sub component reproduce the captured subscription-endpoint symptom, and does removing that component restore the same endpoint?
 
 ## 2. Setup
 
@@ -97,11 +97,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+Registering the `pubsub.azure.servicebus.queues` component with the preserved invalid connection string will produce the captured non-JSON subscription-endpoint response, and removing that component will restore a valid response.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+If the invalid component is the controlling variable, the same endpoint will return a non-JSON response while the component is registered, return valid subscription JSON after removal, and fail in the same way if the component is reintroduced without any other change.
 
 ## 5. Experiment
 
@@ -123,29 +123,29 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 8. Measurement
 
-- Before-and-after pub/sub component YAML.
-- Publisher-side and subscriber-side timestamps for the test message.
-- Scope evidence showing that both apps were included after remediation.
+- Expected evidence: before-and-after pub/sub component YAML.
+- Expected evidence: publisher-side and subscriber-side timestamps for the test message.
+- Expected evidence: scope evidence showing that both apps were included after remediation.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+`[Observed]` The preserved run shows the invalid component registered, a non-JSON response from `/dapr/subscribe`, and an empty component list after removal. `[Inferred]` Their sequence is consistent with the component contributing to the symptom. `[Not Proven]` The record does not preserve the same endpoint after removal, broker or sidecar error logs, a control component, or a reversal run, so it does not isolate the component as the unique cause.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+**Inconclusive.** The configuration state and failing endpoint response were observed, but endpoint recovery after component removal was not preserved. The current evidence therefore does not prove that the invalid connection string directly caused the response or that removal restored publish/subscribe behavior.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating control would query `/dapr/subscribe` before removal, after removal, after reintroducing the identical invalid component, and after a second removal while holding the app revision and all other configuration constant. A valid JSON response while the invalid component remains registered, or continued non-JSON responses after removal, would falsify the proposed component-cause explanation. This control was not preserved in the recorded run.
 
 ## 12. Evidence
 
-- Before-and-after pub/sub component YAML.
-- Publisher-side and subscriber-side timestamps for the test message.
-- Scope evidence showing that both apps were included after remediation.
+- Expected evidence: before-and-after pub/sub component YAML.
+- Expected evidence: publisher-side and subscriber-side timestamps for the test message.
+- Expected evidence: scope evidence showing that both apps were included after remediation.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 ```text
 # Bad component registered: pubsub.azure.servicebus.queues with invalid connectionString
@@ -179,15 +179,16 @@ az containerapp env dapr-component list \
 | `az containerapp env dapr-component ...` | Runs the Azure CLI operation required by the documented step. |
 
 - `[Observed]` `pubsub.azure.servicebus.queues` component with invalid Service Bus connectionString accepted by API — no registration error.
-- `[Observed]` `/dapr/subscribe` on `containerapps-helloworld` returns HTML — Dapr sidecar receives `invalid character '<'` when parsing topic list.
-- `[Inferred]` Dapr validates pubsub credentials lazily at message publish/subscribe time; bad credentials surface as Service Bus auth errors, not at component load.
-- `[Observed]` After `az containerapp env dapr-component remove`: component list empty, errors stop.
+- `[Observed]` `/dapr/subscribe` on `containerapps-helloworld` returns HTML rather than a JSON topic list.
+- `[Not Proven]` No preserved sidecar or broker log attributes that response to credential validation or establishes when Dapr validates the connection string.
+- `[Observed]` After `az containerapp env dapr-component remove`: the component list is empty.
+- `[Not Proven]` The preserved evidence does not include a post-removal endpoint response or a reversal control.
 
 Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5, Dapr 1.16.4-msft.6.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+**Proposed remediation:** remove or correct the suspected component configuration described in the Runbook section, then use the same endpoint and message probes to determine whether the original symptom clears. The retained run does not demonstrate that recovery.
 
 ## 14. Prevention
 
@@ -195,11 +196,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Dapr Pubsub Failure is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The preserved run reproduces registration of the invalid component and the non-JSON endpoint response, not their unique causal relationship. Validate component metadata and scopes, but confirm recovery with the same publish/subscribe probe before treating component removal as the demonstrated fix.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the component definition, sidecar and broker logs, and the same endpoint or message probe before and after the change. Report component causality as inferred until a controlled reversal reproduces the symptom and recovery.
 
 ## Clean Up
 

@@ -16,10 +16,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: inconclusive
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: HTTP 401 with WWW-Authenticate Bearer + authorization_uri; redirect URI fix in Entra app registration
+    notes: HTTP 401 and before/after redirect URI values were preserved; AADSTS50011, successful sign-in, and a reversal control were not captured
   core_claims:
     - claim: Azure Container Apps can use built-in auth with Microsoft Entra ID.
       source: https://learn.microsoft.com/en-us/azure/container-apps/authentication-entra
@@ -38,7 +38,7 @@ validation:
 ---
 # EasyAuth Entra ID Failure Lab
 
-Trigger an Entra ID redirect URI mismatch for Container Apps built-in auth, then fix the callback alignment and validate successful sign-in.
+Inspect the preserved built-in authentication and redirect URI observations, then define the browser controls needed to test the mismatch and recovery hypothesis.
 
 ## Lab Metadata
 
@@ -76,11 +76,11 @@ flowchart TD
 *Figure: The redirect URI is compared by Microsoft Entra ID; the corrected authorization response returns to Container Apps authentication before the app response reaches the browser.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/easyauth-entra-id-failure/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/easyauth-entra-id-failure/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does easyauth entra id failure reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does replacing the documented Container Apps authentication callback with the preserved wrong redirect URI produce `AADSTS50011`, and does restoring the callback produce a successful sign-in?
 
 ## 2. Setup
 
@@ -94,11 +94,11 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+Replacing the registered callback with `/wrong-callback` will cause Microsoft Entra ID to reject the Container Apps sign-in redirect with `AADSTS50011`; restoring `/.auth/login/aad/callback` will allow sign-in to complete.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+If redirect mismatch is the controlling variable, the same browser sign-in will show `AADSTS50011` with `/wrong-callback`, succeed with the documented callback, and fail again when only the wrong callback is restored.
 
 ## 5. Experiment
 
@@ -126,15 +126,15 @@ Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs eviden
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+`[Observed]` The retained CLI output shows built-in authentication returning an unauthenticated `401` and shows the app registration changed from `/wrong-callback` to the documented callback. `[Documented]` Microsoft Learn identifies `/.auth/login/aad/callback` as the Container Apps redirect URI and `AADSTS50011` as a redirect mismatch. `[Not Proven]` The lab preserves neither the browser error nor a successful post-fix sign-in, so the documented mechanism was not observed in this run.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+**Inconclusive.** The configuration changes were observed, but the claimed `AADSTS50011` failure and successful recovery were not preserved. The current record cannot establish that the redirect mismatch caused a sign-in failure in this run or that restoring the callback fixed it.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating control would run the same browser sign-in with `/wrong-callback`, with the documented callback, after restoring `/wrong-callback`, and after a second correction while holding the app and authentication configuration constant. A successful sign-in with the wrong callback, or `AADSTS50011` with the exact registered callback, would falsify the proposed explanation. No such browser control was preserved.
 
 ## 12. Evidence
 
@@ -142,7 +142,7 @@ To falsify: revert only the corrective change and confirm the failure re-appears
 - `az containerapp auth show` output that identifies the provider configuration.
 - Before-and-after redirect URI values in the Entra app registration.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI-only observations; no Portal captures yet)
 
 ```text
 # EasyAuth enabled — unauthenticated access returns 401
@@ -179,13 +179,14 @@ az ad app show --id <app-id> --query "web.redirectUris"
 - `[Observed]` Wrong redirect URI set: `.../wrong-callback` in app registration.
 - `[Not Proven via CLI]` AADSTS50011 error — only observable in a browser OAuth flow when Entra rejects the wrong `redirect_uri`.
 - `[Observed]` After fix: redirect URI updated to `/.auth/login/aad/callback`.
-- `[Inferred]` EasyAuth's OAuth callback is always `/.auth/login/aad/callback`; any other value causes AADSTS50011 at browser login.
+- `[Documented]` The Container Apps Microsoft Entra configuration uses `<APP_URL>/.auth/login/aad/callback`; Microsoft Learn documents `AADSTS50011` for a redirect URI mismatch.
+- `[Not Proven]` The retained run does not show the browser error or a successful sign-in after the callback was restored.
 
 Environment: `koreacentral`, rg-aca-lab-test5, App ID `<app-id>`.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+**Proposed remediation:** register the documented Container Apps callback described in the Runbook section, then repeat the same browser sign-in and preserve both the Entra response and authenticated app result. The retained run records the URI correction but not recovery.
 
 ## 14. Prevention
 
@@ -193,11 +194,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Easyauth Entra Id Failure is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The repository preserves the redirect URI changes, not a reproduced authentication failure or recovery. Compare the requested and registered callbacks, but require browser evidence from the same sign-in flow before attributing the incident to redirect mismatch.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the browser error including the requested redirect URI, the registered callback list, and a successful retry after correction. Without both browser outcomes, report redirect mismatch as documented and plausible, not proven for the incident.
 
 ## Clean Up
 
