@@ -18,7 +18,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: Succeeded every minute; cron 0 0 31 2 * stops executions; restored * * * * * resumes Succeeded
+    notes: Two failed executions were retained one minute apart; no new execution appeared during the three-minute impossible-date window, and one new execution appeared within 75 seconds after restoration; execution success was not demonstrated
   core_claims:
     - claim: Scheduled Container Apps jobs evaluate cron schedules in UTC.
       source: https://learn.microsoft.com/en-us/azure/container-apps/jobs
@@ -37,7 +37,7 @@ validation:
 ---
 # Scheduled Job Missed Lab
 
-Reproduce a missed scheduled execution by using the wrong timezone assumption, then validate the fix by correcting the UTC schedule.
+Examine a missed scheduled execution by comparing an impossible cron date with a one-minute schedule, while separating the observed execution history from the inferred cause.
 
 ## Lab Metadata
 
@@ -75,11 +75,11 @@ flowchart TD
 *Figure: A missing execution points to schedule or trigger configuration; an execution that exists but fails belongs on the execution-diagnostics path.*
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/scheduled-job-missed/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/scheduled-job-missed/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the scheduled-trigger timing evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does scheduled job missed reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+What does the retained execution history show after an impossible cron date is configured and then replaced with a one-minute UTC schedule?
 
 ## 2. Setup
 
@@ -93,18 +93,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+[Inferred] The impossible `0 0 31 2 *` expression produces no scheduled execution during the observed window, while the documented five-field `* * * * *` schedule produces a new execution after restoration. The retained single run does not exclude other transient trigger conditions.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+No execution should be added during the three-minute observation of the impossible date. After restoring `* * * * *`, which Microsoft Learn documents as a five-field UTC schedule, a new scheduled execution should appear around the next minute boundary.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Preserve execution counts and statuses before, during, and after the schedule change; a controlled repeat would compare an otherwise identical one-minute-schedule job.
 
 ## 6. Execution
 
@@ -115,31 +115,31 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record cron expressions, expected UTC windows, execution counts, timestamps, and statuses; do not treat a new execution as proof of successful completion or unique cause.
 
 ## 8. Measurement
 
-- A before-and-after record of the cron expression.
-- Execution history showing no run during the mistaken window and a run after correction.
-- Optional portal validation evidence if the original schedule was malformed.
+- [Observed] A before-and-after record of the cron expression.
+- [Measured] Execution count stayed at 2 during the three-minute impossible-schedule window and reached 3 after restoration.
+- [Not Proven] No Portal validation or independent repeat is retained for the impossible schedule.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Observed] The execution count remained 2 during the three-minute impossible-schedule window and increased to 3 within 75 seconds after `* * * * *` was restored. [Inferred] This sequence is consistent with the cron expression suppressing a scheduled trigger. [Not Proven] The run did not repeat the sequence, hold a separate control job, or capture platform health, so it does not establish the cron expression as the unique cause of the missed execution.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+The retained evidence supports the expected schedule behavior for this run, but the causal outcome is **inconclusive**: no execution appeared during the impossible schedule and one appeared after restoration, yet recovery after a configuration change alone does not exclude a transient scheduling or observation-window factor. The baseline executions were `Failed`, so the evidence demonstrates trigger timing, not successful job completion.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating control would run an otherwise identical job on `* * * * *` beside the impossible-schedule job, observe both across repeated minute boundaries, swap their schedules, and compare new execution records. The cron-causation claim would be falsified if missing triggers did not follow the impossible expression. The preserved single before-and-after run does not perform this control.
 
 ## 12. Evidence
 
-- A before-and-after record of the cron expression.
-- Execution history showing no run during the mistaken window and a run after correction.
-- Optional portal validation evidence if the original schedule was malformed.
+- [Observed] A before-and-after record of the cron expression.
+- [Measured] Execution count stayed at 2 during the three-minute impossible-schedule window and reached 3 after restoration.
+- [Not Proven] No Portal evidence, control job, or repeated schedule swap is retained.
 
 ### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
 
@@ -168,32 +168,35 @@ az containerapp job update --name job-cron-lab5 --resource-group rg-aca-lab-test
 Execution count: 3   ← 1 new execution
 ```
 
+!!! note "Editorial correction"
+    The historical baseline line above is preserved as recorded. The retained evidence contains only two failed executions one minute apart and does not establish continuing successful execution every minute.
+
 | Command | Why it is used |
 |---|---|
-| `az containerapp job execution ...` | Creates, updates, starts, or inspects a Container Apps job. |
+| `az containerapp job execution list` | Lists recent execution records and their statuses for the named job. |
 
-- `[Observed]` `* * * * *`: executions fire every minute (confirmed from job execution list).
+- `[Observed]` `* * * * *`: two retained execution records are one minute apart; both have `Failed` status.
 - `[Measured]` `0 0 31 2 *` (Feb 31): **0 new executions in 3 minutes** (count: 2 → 2). No error or alert surfaced.
 - `[Observed]` After restoring `* * * * *`: new execution within 75 seconds.
-- `[Inferred]` An impossible cron date silently suppresses job execution — the platform accepts the expression without error, but the schedule never fires.
+- `[Inferred]` In this three-minute window, the accepted impossible cron date was associated with no new execution. [Not Proven] A single short observation cannot establish that the schedule never fires or that no other factor suppressed a trigger.
 
 Environment: `koreacentral`, rg-aca-lab-test5, cae-lab5.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Configure the intended five-field UTC cron expression, then observe whether a new execution record appears in the expected window. Diagnose that execution's status separately: this retained run observed a new record after restoration but did not demonstrate successful job completion or uniquely prove why the earlier trigger was absent.
 
 ## 14. Prevention
 
-Add the configuration requirement to your infrastructure-as-code templates and pre-deployment checklists. Enable Azure Policy or Advisor recommendations to detect the misconfiguration before it reaches production.
+Define the five-field UTC cron expression in infrastructure as code, review its expected UTC windows, and alert on missing execution records and failed executions separately.
 
 ## 15. Takeaway
 
-Scheduled Job Missed is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The preserved run shows a missed trigger interval associated with an impossible cron date and a new trigger after restoring a documented one-minute UTC schedule. Treat the expression as a likely contributor, then distinguish trigger creation from execution success and repeat the comparison before declaring a unique cause.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the exact cron expression, expected UTC window, execution-history timestamps, job execution status, and platform events. A manual or restored-schedule execution tests the job template but does not prove why the earlier scheduled trigger was absent.
 
 ## Clean Up
 

@@ -24,7 +24,7 @@ content_validation:
     status: reproduced
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: list-usages returns quota dimensions; 3.25/500 vCPU measured
+    notes: status records that a live quota-inspection run occurred, not reproduction of the titled failure; list-usages returned quota dimensions and 3.25/500 vCPU was measured
   core_claims:
     - claim: Azure Container Apps exposes environment usage through Azure CLI.
       source: https://learn.microsoft.com/en-us/azure/container-apps/quotas
@@ -55,11 +55,11 @@ validation:
 | Category | Cost and Quota |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/subscription-quota-exceeded/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/subscription-quota-exceeded/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the environment quota inspection evidence levels stated below and do not fully reproduce the titled causal scenario.
 
 ## 1. Question
 
-Does subscription quota exceeded reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does the retained environment-usage output reproduce a quota-exceeded condition, or only verify the documented quota-inspection path?
 
 ## 2. Setup
 
@@ -73,18 +73,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+[Not Proven] A request that exceeds the applicable quota should produce a quota-related control-plane failure, but this lab retained only an environment with 3.25 of 500 Consumption cores in use. It did not reach a quota or preserve a failed request.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+If a request is blocked by the measured quota, the failed control-plane response should identify the constrained quota and the same request should remain blocked until demand is reduced or approved capacity is available. This prediction was not executed in the retained run.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Preserve the environment-usage output and, for a real incident, the failed request and matching quota scope; this retained run includes no remediation.
 
 ## 6. Execution
 
@@ -95,39 +95,39 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+Record quota scope, dimension, usage, limit, requested demand, and control-plane response; this retained run has no quota failure or before-and-after fix.
 
 ## 8. Measurement
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
-| CLI output | [Observed] One of the known quota failure strings appears. |
-| `az containerapp env list-usages` output | [Measured] Existing usage is already near the allowed environment or regional limit. |
-| `az quota list` output | [Measured] The relevant quota line shows insufficient remaining capacity. |
-| Lower-demand retry | [Correlated] A smaller request succeeds where the oversized request fails. |
+| CLI output | [Not Proven] No quota failure string is retained. |
+| `az containerapp env list-usages` output | [Measured] Environment Consumption-core usage was 3.25 of 500, far below the displayed limit. |
+| Subscription quota evidence | [Not Proven] No subscription-and-region quota record is retained. |
+| Lower-demand retry | [Not Proven] No failed oversized request or controlled lower-demand retry is retained. |
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+[Measured] The retained `list-usages` output shows 3.25 of 500 Consumption cores in use for one environment. [Observed] No quota error or blocked operation is preserved. The evidence validates the documented environment-usage inspection path but neither reproduces the named symptom nor tests a remediation.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+The quota-exceeded hypothesis is **not proven** and the causal outcome is **inconclusive**. The measured environment was well within its displayed limit, and the run contains no failed request, subscription quota evidence, quota increase, demand reduction, or successful retry. It must not be presented as a reproduced quota failure.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating test would preserve a real quota-related failure response, identify the matching scope and quota dimension, then repeat the same request after changing only available quota or requested demand. The quota-causation claim would be falsified if the unchanged request still failed for a different reason despite verified headroom. No such test should be attempted solely for this documentation correction, and none exists in the retained evidence.
 
 ## 12. Evidence
 
 | Evidence | What confirms the hypothesis |
 |---| --- |
-| CLI output | [Observed] One of the known quota failure strings appears. |
-| `az containerapp env list-usages` output | [Measured] Existing usage is already near the allowed environment or regional limit. |
-| `az quota list` output | [Measured] The relevant quota line shows insufficient remaining capacity. |
-| Lower-demand retry | [Correlated] A smaller request succeeds where the oversized request fails. |
+| CLI output | [Not Proven] No quota failure string is retained. |
+| `az containerapp env list-usages` output | [Measured] Environment Consumption-core usage was 3.25 of 500, far below the displayed limit. |
+| Subscription quota evidence | [Not Proven] No subscription-and-region quota record is retained. |
+| Lower-demand retry | [Not Proven] No failed oversized request or controlled retry is retained. |
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Quota Inspection — CLI-only; no Portal captures yet)
 
 [Measured] `az containerapp env list-usages --name cae-lab --resource-group rg-aca-lab-test` returned:
 
@@ -142,27 +142,25 @@ ManagedEnvironmentConsumptionCores                 3.25     500
 [Observed] `ManagedEnvironmentConsumptionCores` shows 3.25 of 500 vCPU used — well within limit
 at test time. This confirms the quota visibility path works and is the primary diagnostic step.
 
-[Inferred] To reproduce an actual `QuotaExceeded` error, the usage would need to approach the
-500 vCPU limit. In practice, the diagnostic value is confirming the quota check mechanism and
-identifying which quota dimension is constrained before requesting a limit increase.
+[Not Proven] This run did not reproduce a `QuotaExceeded` error. Microsoft Learn distinguishes subscription-and-region quotas from managed-environment quotas and notes that capacity errors are not quota errors. The retained command is useful for inspecting environment-scoped usage, but it does not identify a constrained dimension in this run.
 
 Environment: `koreacentral`, Consumption plan, `az containerapp env list-usages`.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+For a real incident, first match the failure response to the documented quota scope. Reduce the requested demand or request an increase through the documented path, then repeat the same operation and preserve the response. No remediation was applied or verified in this retained run.
 
 ## 14. Prevention
 
-Add the configuration requirement to your infrastructure-as-code templates and pre-deployment checklists. Enable Azure Policy or Advisor recommendations to detect the misconfiguration before it reaches production.
+Monitor and alert on quota usage through the Azure Quota Management System, and record the applicable quota scope and dimension during deployment planning.
 
 ## 15. Takeaway
 
-Subscription Quota Exceeded is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+This run validates environment quota visibility only; it does not reproduce a quota-exceeded failure. Diagnose the exact quota scope and failure response before attributing a provisioning or scaling problem to quota.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the failed operation and error, subscription, region, environment, quota dimension, current usage, limit, and request size. Do not use a below-limit `list-usages` result as evidence that quota caused the incident.
 
 ## Clean Up
 
@@ -178,11 +176,11 @@ az containerapp show \
 
 | Command/Parameter | Purpose |
 |---| --- |
-| `az containerapp show` | Reads the post-cleanup scale limits to verify the quota-pressure configuration was removed. |
-| `--name` | Inspects `"$APP_NAME"` after cleanup to confirm the quota-driving scale ceiling has been reduced. |
-| `--resource-group` | Finds the quota-test app in `"$RG"` for final scale verification. |
-| `--query` | Selects `"properties.template.scale"`, excluding unrelated app properties from the quota cleanup check. |
-| `--output` | Returns nested scale limits as `json` so the restored ceiling remains explicit. |
+| `az containerapp show` | Reads the app's scale settings after the intended replica bounds are restored. |
+| `--name` | Inspects `"$APP_NAME"` after cleanup to confirm its final scale settings. |
+| `--resource-group` | Finds the inspected app in `"$RG"` for final scale verification. |
+| `--query` | Selects `"properties.template.scale"`, excluding unrelated app properties from the scale-setting check. |
+| `--output` | Returns the nested scale settings as `json` so the inspected replica bounds remain explicit. |
 
 ## Related Playbook
 
