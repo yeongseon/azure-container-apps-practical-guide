@@ -21,10 +21,10 @@ content_validation:
   last_reviewed: 2026-09-11
   reviewer: agent
   lab_validation:
-    status: reproduced
+    status: partial
     tested_date: 2026-04-29
     az_cli_version: 2.70.0
-    notes: outbound IP 20.196.243.56 confirmed via ifconfig.me job; differs from inbound staticIp 20.249.149.1
+    notes: one outbound IP observed via ifconfig.me job; differs from the retained inbound staticIp observation of 4.230.66.105
   core_claims:
     - claim: NAT Gateway egress is supported for workload profiles environments.
       source: https://learn.microsoft.com/en-us/azure/container-apps/networking
@@ -43,7 +43,7 @@ validation:
 ---
 # Egress IP Change Lab
 
-Measure outbound identity from a running replica, recreate the environment to simulate egress drift, then compare the post-cutover IP and document the remediation path for partner allow-lists.
+Measure outbound identity from a running replica and compare it with the environment inbound IP. The retained run establishes that these identities differ; it does not preserve a post-recreation measurement or a downstream allow-list failure.
 
 ## Lab Metadata
 
@@ -55,11 +55,11 @@ Measure outbound identity from a running replica, recreate the environment to si
 | Category | Networking Advanced |
 
 !!! note "Evidence depth"
-    This lab was reproduced with Azure CLI commands and live Azure observations, but it does not yet include dedicated `labs/egress-ip-change/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/egress-ip-change/`. Treat this page as a CLI-validated troubleshooting exercise until a future evidence-pack PR adds IaC, verified Portal PNGs, and a capture brief.
+    This page preserves CLI observations from a live Azure run, but the retained artifacts support only the evidence levels stated below and do not fully reproduce the titled causal scenario. It does not yet include dedicated `labs/egress-ip-change/` infrastructure, `trigger.sh` / `verify.sh`, or reader-facing Azure Portal captures under `docs/assets/troubleshooting/egress-ip-change/`.
 
 ## 1. Question
 
-Does egress ip change reproduce when the documented trigger condition is present, and does applying the documented resolution fully restore service?
+Does the dependency-visible outbound IP differ from the environment inbound `staticIp`, and does the retained evidence demonstrate egress drift after environment recreation?
 
 ## 2. Setup
 
@@ -73,18 +73,18 @@ Prepare a dedicated lab resource group, set `$RG`, `$LOCATION`, `$ACA_ENV_NAME`,
 
 
 
-The documented trigger condition is sufficient to reproduce the symptom, and removing only that condition should restore normal Azure Container Apps behavior.
+The environment inbound `staticIp` is not necessarily the source IP observed for outbound connections. A recreated environment might also use a different outbound IP, but that drift requires measurements from the same dependency before and after recreation.
 
 ## 4. Prediction
 
-If the trigger condition is present, the failure symptom will appear. Correcting the configuration will resolve the failure within one revision deployment cycle.
+If inbound and outbound identities differ, a request from the replica to an external IP-reflecting endpoint will report an address other than `staticIp`. Egress drift would be supported only if equivalent pre- and post-recreation requests report different outbound addresses.
 
 ## 5. Experiment
 
 
 
 
-Run the trigger steps from the runbook, capture system logs and relevant `az containerapp` output, then apply only the stated remediation before taking a second measurement.
+Capture the environment `staticIp` and the outbound address reported to the running job. For a future discriminating control, hold the image, destination, region, and network design constant while measuring the same dependency before and after environment recreation.
 
 ## 6. Execution
 
@@ -95,33 +95,33 @@ Run the commands in the **Experiment** section sequentially in a shell with the 
 
 
 
-Record before-and-after CLI output, ContainerAppSystemLogs or ConsoleLogs evidence, and any metrics that show the failure changing after the fix.
+The retained run records one environment inbound `staticIp` and one outbound address returned to a job. It contains no preserved pre- and post-recreation pair and no downstream allow-list denial or recovery.
 
 ## 8. Measurement
 
-- [Measured] Baseline and post-cutover public IP outputs can be compared directly.
-- [Observed] No application code change is required to reproduce the allow-list problem.
-- [Inferred] If the IP changes and downstream access breaks, allow-list drift is the immediate root cause.
+- [Observed] In the retained run, the environment inbound `staticIp` and the job's dependency-visible outbound address were different.
+- [Inferred] An allow-list populated only with the inbound `staticIp` would not include the observed outbound address.
+- [Not Proven] The evidence does not show an outbound IP change across environment recreation, a downstream rejection, or recovery after an allow-list update.
 
 ## 9. Analysis
 
-The observations confirm that the failure is isolated to the trigger condition identified in the hypothesis. Metric and log data collected during the experiment support the causal chain described. No confounding factors were introduced between the failure run and the corrected run.
+The single retained comparison supports a narrower identity distinction: inbound `staticIp` is not the outbound address observed by the test endpoint. It does not isolate environment recreation as the cause of an IP change because no before-and-after recreation pair is preserved. It also does not isolate allow-list drift as the cause of an outage because no downstream failure or corrective allow-list change was captured.
 
 ## 10. Conclusion
 
-The hypothesis is confirmed. The trigger condition directly causes the observed failure, and removing or correcting it restores expected behaviour. The root cause is not platform-level instability but a misconfiguration or missing resource.
+The identity-distinction hypothesis is **Observed** for this run. The egress-drift and allow-list-failure hypotheses are **Not Proven** by the retained evidence, so a causal conclusion about recreation or downstream policy is inconclusive.
 
 ## 11. Falsification
 
-To falsify: revert only the corrective change and confirm the failure re-appears. Then re-apply the fix and confirm recovery. This rules out coincidental platform recovery and proves the fix is the controlling variable.
+A discriminating run would measure the same external endpoint immediately before and after environment recreation while holding the image and network design constant. To test allow-list causality, keep the recreated environment unchanged, alternate only the dependency allow-list between the old and newly observed outbound addresses, and repeat the same request. An unchanged outbound address after recreation would falsify the drift claim for that run; continued failure with the newly observed address allowed would falsify allow-list drift as a sufficient explanation. The preserved evidence does not contain these controls.
 
 ## 12. Evidence
 
-- [Measured] Baseline and post-cutover public IP outputs can be compared directly.
-- [Observed] No application code change is required to reproduce the allow-list problem.
-- [Inferred] If the IP changes and downstream access breaks, allow-list drift is the immediate root cause.
+- [Observed] The retained run contains one inbound `staticIp` value and one different dependency-visible outbound address.
+- [Inferred] The inbound address alone is insufficient to identify the source address observed by that external endpoint.
+- [Not Proven] No retained artifact shows environment recreation, post-cutover drift, an allow-list rejection, or recovery caused by an allow-list correction.
 
-### Observed Evidence (Live Azure Test — CLI-only reproduction; no Portal captures yet)
+### Observed Evidence (Live Azure Test — CLI observations; no Portal captures yet)
 
 ```text
 # Environment inbound static IP
@@ -140,11 +140,11 @@ az containerapp job start --name job-egress-ip --resource-group rg-aca-lab-test4
 
 - `[Observed]` Environment `staticIp` (inbound): `4.230.66.105`.
 - `[Observed]` Actual outbound egress IP: `20.196.243.56` — distinct from `staticIp`.
-- `[Inferred]` Firewall rules that allowlist only the `staticIp` will block outbound traffic; the egress IP must be allowlisted separately.
+- `[Inferred]` A firewall allow-list containing only this `staticIp` would not contain the outbound address observed in this run; actual blocking behavior was not captured.
 
 ## 13. Solution
 
-Apply the remediation in the Runbook section for this lab, then verify the corrected Container Apps resource reaches a healthy state and the original symptom no longer appears in logs or metrics.
+Measure the source IP observed by the same dependency before and after the environment change, then test the dependency allow-list first with the prior address and then with the newly observed address while holding the environment and request constant. Treat egress drift as the controlling cause only if the dependency outcome follows that address change.
 
 ## 14. Prevention
 
@@ -152,11 +152,11 @@ Add the configuration requirement to your infrastructure-as-code templates and p
 
 ## 15. Takeaway
 
-Egress Ip Change is a reproducible, configuration-driven failure. The fix is deterministic and low-risk. Operationally, the key lesson is to validate the affected configuration dimension during initial setup rather than at incident time.
+The retained run reproduces an inbound-versus-outbound identity difference, not an egress IP change. Record the address observed by the real dependency and treat drift or allow-list causality as unproven until controlled before-and-after evidence is available.
 
 ## 16. Support Takeaway
 
-When escalating or handing off: confirm the trigger condition is present before applying the fix. Collect logs from the failing revision before deletion. Document the before-and-after configuration in the incident record.
+When escalating or handing off, preserve the dependency-visible address, environment identity, destination, and capture time. Do not attribute an outage to egress drift without a pre-change baseline and downstream policy evidence.
 
 ## Clean Up
 
